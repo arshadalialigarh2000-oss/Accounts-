@@ -602,9 +602,86 @@ function saveEdit(e){e.preventDefault();const v=state.vendors.find(x=>x.id===act
  else{r.mode=$('ed-mode').value;r.received=parseFloat($('ed-rec').value)||0}
  save();closeModal('m-edit');renderLedger();toast('Row updated!')}
 
-/* ---------- SHARE / PRINT / CSV (simplified) ---------- */
+/* ---------- SHARE IMAGE (gallery me save) / PRINT / CSV ---------- */
 function curRoot(){return $('pg-l4').classList.contains('hidden')?$('pg-l3'):$('pg-l4')}
-async function shareWA(){toast('Image feature simplified — use PDF / Print for now')}
+async function shareWA(){
+ const v=state.vendors.find(x=>x.id===activeV);if(!v)return;
+ const full=!$('pg-l4').classList.contains('hidden');
+ const L=buildLedger(v);
+ const rows=full?L.rows:L.rows.slice(-LIMIT); // jitni screen pe dikh rahi hain utni hi
+ toast('Image ban rahi hai...');
+ const W=1080,X0=20,CW=[150,270,90,100,130,150,150],BAN=190,HDR=84,RH=56,SH=22,MAXH=1900,BASE=BAN+HDR+20;
+ const HEAD=['Date','Particular','Qty','Rate','Total','Received\nAmount','Final\nAmount'];
+ // items (rows + separators)
+ const items=[];let prevG=null;
+ rows.forEach((r,i)=>{if(i>0&&r.gi!==prevG)items.push({sep:true});prevG=r.gi;items.push({r})});
+ // pages
+ const pages=[];let cur=[],h=BASE;
+ items.forEach(it=>{const ih=it.sep?SH:RH;
+  if(h+ih>MAXH&&cur.length){pages.push(cur);cur=[];h=BASE}
+  if(it.sep&&!cur.length)return;cur.push(it);h+=ih});
+ if(cur.length)pages.push(cur);
+ if(!pages.length)pages.push([]);
+ const fit=(c,t,max,size)=>{do{c.font='800 '+size+'px sans-serif';size-=2}while(c.measureText(t).width>max&&size>14)};
+ const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+ const blobs=[];
+ for(let p=0;p<pages.length;p++){
+  const its=pages[p];
+  let H=BASE;its.forEach(it=>H+=it.sep?SH:RH);H+=20;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  // ---- fixed top banner (har image me) ----
+  const bw=W-40,lw=Math.round(bw*7/12);
+  let g=c.createLinearGradient(0,10,0,10+BAN-20);g.addColorStop(0,'#2563eb');g.addColorStop(1,'#1e3a8a');
+  c.fillStyle=g;rr(c,20,10,bw,BAN-20,24);c.fill();
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  fit(c,v.name+',',lw-30,44);c.fillText(v.name+',',20+lw/2,BAN/2-22);
+  c.font='800 40px sans-serif';c.fillText('ledger final balance',20+lw/2,BAN/2+26);
+  const bx=20+lw+10,bwid=bw-lw-20;
+  g=c.createLinearGradient(0,25,0,BAN-25);g.addColorStop(0,'#fde68a');g.addColorStop(1,'#f59e0b');
+  c.fillStyle=g;rr(c,bx,25,bwid,BAN-50,18);c.fill();
+  c.fillStyle='#1e293b';const bt=String(L.finalBalance);fit(c,bt,bwid-20,72);c.fillText(bt,bx+bwid/2,BAN/2);
+  // ---- table header ----
+  let y=BAN;c.fillStyle='#1e3a8a';c.fillRect(X0,y,W-2*X0,HDR);
+  let x=X0;c.fillStyle='#fff';c.font='800 26px sans-serif';
+  HEAD.forEach((t,i)=>{const ls=t.split('\n');ls.forEach((l,k)=>c.fillText(l,x+CW[i]/2,y+HDR/2+(k-(ls.length-1)/2)*30));x+=CW[i]});
+  y+=HDR;
+  // ---- rows ----
+  let vi=0;
+  its.forEach((it,idx)=>{
+   if(it.sep){vi++;c.fillStyle=vi%2?'#e8f0fe':'#fff';c.fillRect(X0,y,W-2*X0,SH);
+    c.strokeStyle='#7c8b9e';c.lineWidth=1.5;c.strokeRect(X0,y,W-2*X0,SH);y+=SH;return}
+   const r=it.r;vi++;
+   c.fillStyle=vi%2?'#e8f0fe':'#fff';c.fillRect(X0,y,W-2*X0,RH);
+   let pt='',q='',rt='',t='',rc='';
+   if(r.type==='opening')pt='Previous Balance';
+   else if(r.type==='item'){pt=r.particular||'';q=r.qty;rt=r.rate;t=r.totalVal}
+   else{pt=r.particular||'Received Amt';q=r.mode||'cash';rc=r.recVal}
+   const showDate=r.isFirst||idx===0||its[idx-1].sep;
+   const cells=[showDate?fmtDate(r.date):'',pt,q,rt,t,rc,r.isLast?r.finalVal:''];
+   x=X0;
+   cells.forEach((tx,i)=>{
+    c.strokeStyle='#7c8b9e';c.lineWidth=1.5;c.strokeRect(x,y,CW[i],RH);
+    c.fillStyle='#000';c.font=(i===6?'900':'800')+' 25px sans-serif';
+    tx=String(tx);
+    if(i===1){c.textAlign='left';let s=tx;while(c.measureText(s).width>CW[i]-14&&s.length>1)s=s.slice(0,-1);if(s!==tx)s=s.slice(0,-1)+'…';c.fillText(s,x+8,y+RH/2)}
+    else{c.textAlign='center';c.fillText(tx,x+CW[i]/2,y+RH/2)}
+    x+=CW[i]});
+   c.textAlign='center';y+=RH});
+  if(pages.length>1){c.fillStyle='#64748b';c.font='700 20px sans-serif';c.textAlign='right';c.fillText((p+1)+' / '+pages.length,W-24,H-10)}
+  blobs.push(await new Promise(res=>cv.toBlob(res,'image/jpeg',0.92)));
+ }
+ // ---- gallery me save (download) ----
+ const base=v.name.replace(/[^a-z0-9]/gi,'_')+'_'+today();
+ for(let i=0;i<blobs.length;i++){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blobs[i]);
+  a.download=base+(blobs.length>1?'_'+(i+1):'')+'.jpg';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  await new Promise(r=>setTimeout(r,600));
+ }
+ toast(blobs.length+' image save ho gayi');
+}
 function printPDF(){const v=state.vendors.find(x=>x.id===activeV);if(v&&curRoot().id==='pg-l3'){$('p3-body').innerHTML=rowsHTML(buildLedger(v).rows,0);window.onafterprint=()=>{window.onafterprint=null;renderLedger()}}
  toast('Opening Print / Save as PDF...');setTimeout(()=>window.print(),250)}
 function dlCSV(){const v=state.vendors.find(x=>x.id===activeV);if(!v)return;const L=buildLedger(v);
