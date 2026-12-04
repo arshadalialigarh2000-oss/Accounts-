@@ -186,6 +186,19 @@ tr.b1{background:#e8f0fe}tr.b0{background:#fff}tr.sep{height:18px}
 .ai[readonly]{background:#eef2ff;color:#1e3a8a}
 #pg-ud .st table{width:135%}
 #pg-sh.rate .st th,#pg-sh.rate .st td{padding-left:6px;padding-right:6px}
+/* ---- Rate sheet: row range dashboard + row numbers + net amount ---- */
+.rgb{margin:8px 10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.rgl{background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:14px;padding:8px 10px;color:#fff;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.rgl small{font-size:10px;font-weight:700;color:#fde047;text-transform:uppercase}
+.rgi{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#e2e8f0}
+.rgi input{width:100%;min-width:0;padding:6px 4px;border:1.5px solid #fde047;border-radius:8px;background:#fff;color:#0f172a;font-weight:800;font-size:14px;text-align:center}
+.rgr{background:linear-gradient(145deg,#1e3a8a,#2563eb);border-radius:14px;padding:8px 10px;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 3px 0 #1e293b}
+.rgr small{font-size:10px;font-weight:700;color:#bfdbfe;text-transform:uppercase}
+.rgr b{font-size:22px;font-weight:900;color:#fde047;line-height:1.2}
+.rgr em{font-style:normal;font-size:10px;color:#bfdbfe;font-weight:600}
+.rno{display:inline-block;min-width:22px;text-align:center;background:#1e3a8a;color:#fff;border-radius:6px;font-size:10px;font-weight:800;padding:1px 4px;margin-right:5px}
+.st td.nam{background:#dbeafe;font-weight:900}
+.st tr.inr td.sv .rno{background:#059669}
 html.dark .app{filter:invert(1) hue-rotate(180deg)}
 @media print{body{background:#fff}.nav,.tb,.ep,.ca,.no-print,.more{display:none!important}.ban{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr.b1{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sc{overflow:visible}#pg-l3 .sc,#pg-l4 .sc,#pg-cash .sc{max-height:none!important;overflow:visible!important}}
 @keyframes bootshow{to{opacity:1}}
@@ -199,7 +212,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- HOME -->
 <div id="pg-home" class="pg">
- <header class="hdr"><div class="row"><div><h1>Billing & Ledger</h1><p>Shop • Personal • Doctors • v21</p></div>
+ <header class="hdr"><div class="row"><div><h1>Billing & Ledger</h1><p>Shop • Personal • Doctors • v22</p></div>
  <button class="btn-glass" onclick="openModal('m-backup')">⬇ Backup</button></div></header>
  <div class="body">
   <div class="big" onclick="openShop()"><div class="left"><button type="button" class="pen" onpointerdown="penDown(event,'shop')" onpointerup="penUp()" onpointercancel="penUp()" onpointerleave="penUp()" onclick="penTap(event)" oncontextmenu="return false">✎</button><div class="ic">🏪</div><div><h3 id="h-n-shop">Shop Vendors Account</h3><small>Vendors ka baaki</small></div></div><div class="amt mono"><small>Total Baaki</small><span id="h-shop">₹0</span></div></div>
@@ -289,6 +302,11 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div id="pg-sh" class="pg hidden">
  <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
  <div id="sh-pl" class="hidden"><button class="plbar" onclick="plToggle()"><span id="pl-t"></span><span id="pl-a">▼</span></button><div id="pl-body" class="stt hidden"></div></div>
+ <!-- Rate sheet dashboard: row range + total amount -->
+ <div id="sh-rg" class="hidden"><div class="rgb">
+  <div class="rgl"><small>Row number range</small><div class="rgi"><input id="rg-from" type="number" inputmode="numeric" min="1" step="1" placeholder="1" oninput="rgChange()"/><span>se</span><input id="rg-to" type="number" inputmode="numeric" min="1" step="1" placeholder="last" oninput="rgChange()"/></div></div>
+  <div class="rgr"><small>Total Amount</small><b class="mono" id="rg-tot">0</b><em id="rg-info"></em></div>
+ </div></div>
  <div class="srch"><input id="sh-q" list="sh-nl" placeholder="🔍 Search karein" oninput="renderSheet()" autocomplete="off"/></div>
  <div class="sinfo" id="sh-info" style="margin-top:4px"></div>
  <div class="st" id="sh-st"><div class="sc"><table><colgroup id="sh-cg"></colgroup><thead id="sh-th"></thead><tbody id="sh-body"></tbody></table></div></div>
@@ -458,6 +476,7 @@ function load(){let s=null,raw=null;try{raw=localStorage.getItem(KEY);if(raw)s=J
  if(!s.accounts)s.accounts={};
  ['shop','personal'].forEach(k=>{if(!Array.isArray(s.accounts[k]))s.accounts[k]=[]});
  if(!s.rf)s.rf={add:3,mp:20};
+ if(!s.rr||typeof s.rr!=='object')s.rr={};
  return normShop(s)}
 function save(){if(window.__noSave)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function esc(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
@@ -469,7 +488,7 @@ function closeModal(id){$(id).classList.add('hidden')}
 function show(id){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('hidden',p.id!==id));setTimeout(()=>{const n=$(id).querySelector('.nav');if(n)document.documentElement.style.setProperty('--nav-h',n.offsetHeight+'px');setBanH();shopCols()},0);window.scrollTo(0,0)}
 function uid(p){return p+Date.now()+'_'+(++uidN)}
 
-function normShop(s){if(!Array.isArray(s.custom))s.custom=[];if(!s.names||typeof s.names!=='object')s.names={};if(!s.accounts)s.accounts={};s.custom.forEach(c=>{if(!Array.isArray(s.accounts[c.id]))s.accounts[c.id]=[]});
+function normShop(s){if(!Array.isArray(s.custom))s.custom=[];if(!s.names||typeof s.names!=='object')s.names={};if(!s.accounts)s.accounts={};if(!s.rr||typeof s.rr!=='object')s.rr={};s.custom.forEach(c=>{if(!Array.isArray(s.accounts[c.id]))s.accounts[c.id]=[]});
  if(!s.shop||!Array.isArray(s.shop.entries))s.shop={chips:CHIPS.slice(),entries:[]};if(!Array.isArray(s.shop.chips))s.shop.chips=CHIPS.slice();if(!s.shop.open||typeof s.shop.open!=='object')s.shop.open={};if(typeof s.shop.openOthers!=='number')s.shop.openOthers=0;if(!s.rf)s.rf={add:3,mp:20};return s}
 
 /* ---------- LEDGER CALC ---------- */
@@ -857,6 +876,39 @@ function plItems(k){return shRows(k)}
 function renderPl(){$('sh-pl').classList.add('hidden')}
 function plToggle(){}
 
+/* ---- Rate sheet: Net Amount (= Net rate x Qty) + row range total ---- */
+function rateNetAmt(e){
+ const rate=Number(e.v[4]||0),gst=e.v[5]==null||e.v[5]===''?5:Number(e.v[5]),qty=Number(e.v[6]||0);
+ return rd2(calcNetPrice(rate,gst,state.rf.add,state.rf.mp).net*qty)}
+function rateRange(k){
+ const R=shRows(k),n=R.length,r=(state.rr&&state.rr[k])||{};
+ let f=parseInt(r.from,10),t=parseInt(r.to,10);
+ if(isNaN(f)||f<1)f=1;
+ if(isNaN(t)||t>n)t=n;
+ if(t<f)t=f;
+ return{f,t,n,R,hasFrom:!isNaN(parseInt(r.from,10)),hasTo:!isNaN(parseInt(r.to,10))}}
+function rateRangeTotal(k){
+ const{f,t,R}=rateRange(k);let s=0,c=0;
+ R.forEach((e,i)=>{const no=i+1;if(no>=f&&no<=t){s+=rateNetAmt(e);c++}});
+ return{total:rd2(s),count:c,f,t,n:R.length}}
+function rgUpdate(){
+ if(!shId||fmtOf(shId)!=='rate')return;
+ const x=rateRangeTotal(shId);
+ $('rg-tot').textContent=fn(x.total);
+ $('rg-info').textContent=x.n?('Row '+x.f+' se '+Math.min(x.t,x.n)+' ('+x.count+' rows)'):'Abhi koi row nahi';
+ // highlight selected rows in table
+ document.querySelectorAll('#sh-body tr[data-no]').forEach(tr=>{const no=Number(tr.dataset.no);tr.classList.toggle('inr',no>=x.f&&no<=x.t)})}
+function rgChange(){
+ if(!shId)return;
+ if(!state.rr)state.rr={};
+ state.rr[shId]={from:$('rg-from').value.trim(),to:$('rg-to').value.trim()};
+ save();rgUpdate()}
+function rgFill(){
+ const r=(state.rr&&state.rr[shId])||{};
+ $('rg-from').value=r.from||'';
+ $('rg-to').value=r.to||'';
+ $('rg-to').placeholder=String(shRows(shId).length||'last')}
+
 function accInfo(k){const f=fmtOf(k);
  if(f==='udhaar')return{l:'Total Baaki',v:inr(udTotal(k))};
  if(f==='rate')return{l:'Items',v:String(plItems(k).length)};
@@ -887,12 +939,14 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
  const all=shRows(k),q=kv($('sh-q').value);
  const rows=q?all.filter(e=>cs.some((c,i)=>c.t!=='num'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
  const tbl=$('sh-st').querySelector('table'),isR=fmtOf(k)==='rate';$('pg-sh').classList.toggle('rate',isR);
+ $('sh-rg').classList.toggle('hidden',!isR);
  if(isR){
   const W=Math.max(320,$('sh-st').clientWidth-4);
-  const px=[.34,.22,.22,.22,.18,.14,.14,.22,.20].map(x=>Math.round(x*W));
+  // Products, Net rate, Price, MRP, Rate, GST, Qty, Date, Net Amount, Edit/Delete
+  const px=[.38,.22,.22,.22,.18,.14,.14,.22,.28,.20].map(x=>Math.round(x*W));
   $('sh-cg').innerHTML=px.map(w=>`<col style="width:${w}px">`).join('');
   tbl.style.width=px.reduce((a,b)=>a+b,0)+'px';
-  $('sh-th').innerHTML='<tr><th>Products</th><th class="hn">Net rate</th><th class="hn">Price</th><th class="hn">MRP</th><th class="hn">Rate</th><th class="hn">GST %</th><th class="hn">Qty</th><th>Date</th><th></th></tr>';
+  $('sh-th').innerHTML='<tr><th>Products</th><th class="hn">Net rate</th><th class="hn">Price</th><th class="hn">MRP</th><th class="hn">Rate</th><th class="hn">GST %</th><th class="hn">Qty</th><th>Date</th><th class="hn">Net<br>Amount</th><th></th></tr>';
  }else{
   tbl.style.width='';
   const wt=cs.map(c=>c.t==='num'?1.5:3).concat([1.7,0.8]),sm=wt.reduce((a,b)=>a+b,0);
@@ -904,10 +958,13 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
 
  if(isR){
   $('sh-body').innerHTML=(rows.map((e,i)=>{
+   const no=all.indexOf(e)+1;
    const rate=Number(e.v[4]||0),gst=e.v[5]==null||e.v[5]===''?5:Number(e.v[5]);
    const {net,price}=calcNetPrice(rate,gst,state.rf.add,state.rf.mp);
-   return `<tr class="${i%2?'':'o'}"><td class="sv">${esc(e.v[0])}</td><td>${net}</td><td>${price}</td><td>${e.v[3]||''}</td><td>${rate||''}</td><td>${gst}</td><td>${e.v[6]||''}</td><td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra" onclick="openRedit('${e.id}')">✎</button> <button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`
-  }).join('')||`<tr><td colspan="9" style="padding:18px;color:#64748b">Abhi koi entry nahi. Neeche se Product + Rate + (GST optional) + MRP + Qty add karein.</td></tr>`);
+   const na=rateNetAmt(e);
+   return `<tr data-no="${no}" class="${i%2?'':'o'}"><td class="sv"><span class="rno">${no}</span>${esc(e.v[0])}</td><td>${net}</td><td>${price}</td><td>${e.v[3]||''}</td><td>${rate||''}</td><td>${gst}</td><td>${e.v[6]||''}</td><td class="sd">${fmtShort(e.at)}</td><td class="nam mono">${na}</td><td class="sd"><button class="ra" onclick="openRedit('${e.id}')">✎</button> <button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`
+  }).join('')||`<tr><td colspan="10" style="padding:18px;color:#64748b">Abhi koi entry nahi. Neeche se Product + Rate + (GST optional) + MRP + Qty add karein.</td></tr>`);
+  rgFill();rgUpdate();
  }else{
   const sums=cs.map((c,i)=>c.t==='num'?rd2(rows.reduce((s,e)=>s+Number(e.v[i]||0),0)):'');
   $('sh-body').innerHTML=(rows.map((e,i)=>`<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='num'?'':'sv'}">${c.t==='num'?(e.v[j]||''):esc(e.v[j])}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Kul</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
@@ -938,7 +995,7 @@ function openRedit(id){const e=(state.accounts[shId]||[]).find(x=>x.id===id);if(
  openModal('m-redit')}
 function saveRedit(e){e.preventDefault();const row=(state.accounts[shId]||[]).find(x=>x.id===$('re-id').value);if(!row)return;
  const name=$('re-p').value.trim(),rate=parseFloat($('re-r').value),gst=parseFloat($('re-g').value)||5,mrp=parseFloat($('re-m').value)||0,qty=parseFloat($('re-q').value)||0;
- if(!name||isNaN(rate))return toast('Product aur Rate zaroori hain');
+if(!name||isNaN(rate))return toast('Product aur Rate zaroori hain');
  const {net,price}=calcNetPrice(rate,gst,state.rf.add,state.rf.mp);
  row.v=[name,net,price,mrp,rate,gst,qty];row.at=$('re-d').value||today();
  save();closeModal('m-redit');renderSheet();toast('Updated')}
