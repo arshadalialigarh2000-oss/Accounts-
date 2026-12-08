@@ -163,6 +163,10 @@ tr.b1{background:#e8f0fe}tr.b0{background:#fff}tr.sep{height:18px}
 #pg-cl tr.g td{background:#f1f5f9}
 #pg-cl tr.g td.act{background:#e8eef7}
 #pg-cl tr.tt td{background:#1e3a8a;color:#fff;font-weight:900}
+#pg-cl th.lrh{background:#059669;border-color:#047857}
+#pg-cl td.lrc{background:#ecfdf5}
+#pg-cl tr.g td.lrc{background:#d1fae5}
+.lri{width:100%;min-width:0;padding:6px 2px;border:1.5px dashed #059669;border-radius:8px;text-align:center;font-weight:800;font-size:13px;background:#fff;color:#0f172a}
 .clbot{background:#fff;border:2px solid #1e3a8a;border-radius:16px;margin:6px 8px 8px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .clcap{font-size:10px;color:#64748b;text-align:center}
 .clin1{display:grid;grid-template-columns:2fr 1fr;gap:6px}
@@ -212,7 +216,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- HOME -->
 <div id="pg-home" class="pg">
- <header class="hdr"><div class="row"><div><h1>Billing & Ledger</h1><p>Shop • Personal • Doctors • v22</p></div>
+ <header class="hdr"><div class="row"><div><h1>Billing & Ledger</h1><p>Shop • Personal • Doctors • v23</p></div>
  <button class="btn-glass" onclick="openModal('m-backup')">⬇ Backup</button></div></header>
  <div class="body">
   <div class="big" onclick="openShop()"><div class="left"><button type="button" class="pen" onpointerdown="penDown(event,'shop')" onpointerup="penUp()" onpointercancel="penUp()" onpointerleave="penUp()" onclick="penTap(event)" oncontextmenu="return false">✎</button><div class="ic">🏪</div><div><h3 id="h-n-shop">Shop Vendors Account</h3><small>Vendors ka baaki</small></div></div><div class="amt mono"><small>Total Baaki</small><span id="h-shop">₹0</span></div></div>
@@ -315,9 +319,9 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- CLINIC -->
 <div id="pg-cl" class="pg hidden">
- <div class="nav"><div class="l"><button class="nb" onclick="backToVendors()">← Doctors</button><div style="min-width:0"><small>Clinic Sheet</small><div class="t" id="cl-nt"></div></div></div><button class="nb wa" onclick="clImg()">📷 Image</button></div>
+ <div class="nav"><div class="l"><button class="nb" onclick="backToVendors()">←</button></div><div style="display:flex;gap:6px"><button class="nb" id="cl-bref" onclick="clRefresh()">🔄 Refresh</button><button class="nb" id="cl-bupd" onclick="clUpdate()">⬆ Update</button><button class="nb wa" onclick="clImg()">📷 Image</button></div></div>
  <div class="clban"><div class="cla"><div class="cln" id="cl-name"></div><div class="cll">IS PERIOD KA NET AMOUNT</div><div class="clp"><span id="cl-per"></span><button class="clpen" onclick="openCper()">✎</button></div></div><div class="clb mono" id="cl-tot"></div></div>
- <div class="clt" id="cl-t"><table id="cl-tbl"><colgroup id="cl-cg"></colgroup><thead><tr><th>Products</th><th>Net Qty<br>in (tab)</th><th>MRP<br>per tab</th><th>Total<br>Amount</th><th id="cl-th5"></th><th>Edit /<br>Delete</th></tr></thead><tbody id="cl-body"></tbody></table></div>
+ <div class="clt" id="cl-t"><table id="cl-tbl"><colgroup id="cl-cg"></colgroup><thead><tr><th>Products</th><th>Net Qty<br>in (tab)</th><th>MRP<br>per tab</th><th>Total<br>Amount</th><th id="cl-th5"></th><th class="lrh">Last<br>Remaining</th><th>Edit /<br>Delete</th></tr></thead><tbody id="cl-body"></tbody></table></div>
  <div class="clbot">
   <form id="cl-form" novalidate onsubmit="addClinic(event)" style="display:flex;flex-direction:column;gap:6px">
    <div class="clin1"><input id="cl-p" list="cl-pl" placeholder="Product naam" autocomplete="off" oninput="clHint()"/><input id="cl-m" type="number" step="any" placeholder="MRP/tab"/></div>
@@ -409,7 +413,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div class="lf"><label>Date</label><input id="se-date" class="li" type="date" required/></div>
 <button class="btn-p" style="width:100%;padding:12px">Update & Recalculate</button></form></div></div>
 
-<!-- CLINIC MODALS (new) -->
+<!-- CLINIC MODALS -->
 <div id="m-cper" class="mb hidden"><div class="mc"><div class="mh"><h3>Period & Percent</h3><button class="x" onclick="closeModal('m-cper')">✕</button></div>
 <form onsubmit="saveCper(event)">
 <div class="g2"><div class="lf"><label>From</label><input id="cp-from" class="li" type="date" required/></div><div class="lf"><label>To</label><input id="cp-to" class="li" type="date" required/></div></div>
@@ -468,7 +472,7 @@ const rd2=n=>Math.round(Number(n)*100)/100;
 const kv=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-let state=load(), activeV=null, cashKey=null, unlocked=new Set(), entryUnlocked=false, pendDel=null, pendReset=false, pendShare=null, shopV=null, udId=null, shId=null, renIdx=null, arKey=null, plOpen=false, clAll=false, dsCols=[{n:'',t:'text'}], impMode=null, uidN=0;
+let state=load(), activeV=null, cashKey=null, unlocked=new Set(), entryUnlocked=false, pendDel=null, pendReset=false, pendShare=null, shopV=null, udId=null, shId=null, renIdx=null, arKey=null, plOpen=false, clAll=false, dsCols=[{n:'',t:'text'}], impMode=null, uidN=0, pendCl='';
 
 function load(){let s=null,raw=null;try{raw=localStorage.getItem(KEY);if(raw)s=JSON.parse(raw)}catch(e){window.__noSave=!!raw}
  if(raw&&s){try{localStorage.setItem(KEY+'_prev',raw)}catch(e){}}
@@ -558,7 +562,7 @@ function delRate(id){state.rates=state.rates.filter(r=>r.id!==id);unlocked.delet
 function refreshItems(){$('items').innerHTML=state.rates.map(r=>`<option value="${esc(r.name)}">₹${r.rate}</option>`).join('')}
 function createVendor(e){e.preventDefault();const name=$('vn-name').value.trim();if(!name)return;
  const v={id:'v_'+Date.now(),name,phone:$('vn-phone').value.replace(/\D/g,''),entries:[{id:'e_'+Date.now(),date:$('vn-date').value||today(),type:'opening',particular:'Previous Balance',openingAmount:parseFloat($('vn-bal').value)||0}]};
- if($('vn-fmt').value==='clinic'){v.fmt='clinic';v.products=[];v.moves=[]}state.vendors.unshift(v);save();closeModal('m-vendor');$('vn-fmt').value='';$('vn-name').value='';$('vn-phone').value='';$('vn-bal').value='0';
+ if($('vn-fmt').value==='clinic'){v.fmt='clinic';v.products=[];v.moves=[];v.mg=1}state.vendors.unshift(v);save();closeModal('m-vendor');$('vn-fmt').value='';$('vn-name').value='';$('vn-phone').value='';$('vn-bal').value='0';
  renderVendors();openLedger(v.id);toast(name+' ledger created!')}
 
 /* ---------- CASHBOOK ---------- */
@@ -600,7 +604,7 @@ function ledgerPage(n,full){
   <button class="go">+ Save Entry to Ledger</button></form></div>`}</div>`}
 $('pg-l3').innerHTML=ledgerPage(3,false);$('pg-l4').innerHTML=ledgerPage(4,true);
 
-function openLedger(id){activeV=id;pendDel=null;const v0=state.vendors.find(x=>x.id===id);if(v0&&isClinic(v0)){show('pg-cl');renderClinic();return}$('en-date').value=today();show('pg-l3');renderLedger()}
+function openLedger(id){activeV=id;pendDel=null;pendCl='';const v0=state.vendors.find(x=>x.id===id);if(v0&&isClinic(v0)){show('pg-cl');renderClinic();return}$('en-date').value=today();show('pg-l3');renderLedger()}
 function openFull(){show('pg-l4');renderLedger()}
 function backToL3(){show('pg-l3');renderLedger()}
 function backToVendors(){activeV=null;show('pg-vendors');renderVendors()}
@@ -991,7 +995,7 @@ function addRateEntry(e){e.preventDefault();
 function delSheet(id){if(pendDel!==id){pendDel=id;renderSheet();return toast('Delete ke liye dubara "OK?" dabayein')}
  state.accounts[shId]=state.accounts[shId].filter(x=>x.id!==id);pendDel=null;save();renderSheet();toast('Entry deleted')}
 function openRedit(id){const e=(state.accounts[shId]||[]).find(x=>x.id===id);if(!e)return;
- $('re-id').value=id;$('re-p').value=e.v[0]||'';$('re-r').value=e.v[4]||'';$('re-g').value=e.v[5]==null||e.v[5]===''?5:e.v[5];$('re-m').value=e.v[3]||'';$('re-q').value=e.v[6]||'';$('re-d').value=e.at||today();
+  $('re-id').value=id;$('re-p').value=e.v[0]||'';$('re-r').value=e.v[4]||'';$('re-g').value=e.v[5]==null||e.v[5]===''?5:e.v[5];$('re-m').value=e.v[3]||'';$('re-q').value=e.v[6]||'';$('re-d').value=e.at||today();
  openModal('m-redit')}
 function saveRedit(e){e.preventDefault();const row=(state.accounts[shId]||[]).find(x=>x.id===$('re-id').value);if(!row)return;
  const name=$('re-p').value.trim(),rate=parseFloat($('re-r').value),gst=parseFloat($('re-g').value)||5,mrp=parseFloat($('re-m').value)||0,qty=parseFloat($('re-q').value)||0;
@@ -1008,40 +1012,79 @@ const isClinic=v=>v.fmt==='clinic'||/rehman|रहमान/i.test(v.name||'');
 const cv=()=>state.vendors.find(x=>x.id===activeV);
 function clinicPeriod(v){const t=today(),y=t.slice(0,4),m=t.slice(5,7),last=new Date(+y,+m,0).getDate();
  return{from:v.from||(y+'-'+m+'-01'),to:v.to||(y+'-'+m+'-'+String(last).padStart(2,'0'))}}
-function clinicCalc(v){const P=clinicPeriod(v),pct=v.pct==null?30:Number(v.pct);
+
+/* ===== NEW NET QTY LOGIC (v23) =====
+   Net Qty = base (Update se aayi hui qty) + Added − Minus − Last Remaining (jo abhi column me likha hai)
+   - Refresh : base=0, purani Added/Minus ginti se hat jaati hain (History log me rehti hain)
+   - Update  : Last Remaining column ki value -> base (Net Qty me), column khali ho jata hai
+   - Last Remaining column me likhi value Net Qty me se minus hoti hai */
+function clMigrate(v){
+ if(v.mg)return;
+ const P=clinicPeriod(v);
  const mv=(v.moves||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
- const rows=(v.products||[]).map(p=>{let add=0,mi=0,last=0,rem=0;
-  mv.forEach(e=>{if(e.pid!==p.id)return;
-   if(e.date<=P.to){if(e.last!=null)last=Number(e.last);if(e.rem!=null)rem=Number(e.rem)}
-   if(e.date>=P.from&&e.date<=P.to){add+=Number(e.add||0);mi+=Number(e.minus||0)}});
-  const net=rd2(last+add-mi-rem),total=rd2(net*Number(p.mrp||0)),na=rd2(total*pct/100);
-  return{p,add,mi,last,rem,net,total,na}});
+ (v.products||[]).forEach(p=>{let last=0,rem=null;
+  mv.forEach(e=>{if(e.pid!==p.id)return;if(e.date<=P.to){if(e.last!=null)last=Number(e.last);if(e.rem!=null)rem=Number(e.rem)}});
+  p.base=last;p.lr=rem;p.lrOn=rem!=null});
+ (v.moves||[]).forEach(e=>{if(e.old===undefined&&!(e.date>=P.from&&e.date<=P.to))e.old=true});
+ v.mg=1}
+function clinicCalc(v){clMigrate(v);const P=clinicPeriod(v),pct=v.pct==null?30:Number(v.pct);
+ const rows=(v.products||[]).map(p=>{let add=0,mi=0;
+  (v.moves||[]).forEach(e=>{if(e.pid!==p.id||e.old)return;add+=Number(e.add||0);mi+=Number(e.minus||0)});
+  const base=Number(p.base||0),lrv=(p.lr==null||p.lr==='')?null:Number(p.lr),lr=(p.lrOn&&lrv!=null)?lrv:0;
+  const net=rd2(base+add-mi-lr),total=rd2(net*Number(p.mrp||0)),na=rd2(total*pct/100);
+  return{p,add,mi,base,lrv,net,total,na}});
  return{P,pct,rows,total:rd2(rows.reduce((s,r)=>s+r.na,0))}}
-const CL_PCT=[.37,.15,.13,.175,.175], CL_ACT=108;
+const CL_PCT=[.37,.15,.13,.175,.175], CL_LR=92, CL_ACT=108;
+function clBtns(){const a=$('cl-bref'),b=$('cl-bupd');if(!a||!b)return;
+ a.textContent=pendCl==='r'?'OK? Refresh':'🔄 Refresh';b.textContent=pendCl==='u'?'OK? Update':'⬆ Update';
+ a.style.background=pendCl==='r'?'#e11d48':'';b.style.background=pendCl==='u'?'#e11d48':''}
 function renderClinic(){const v=cv();if(!v)return;const C=clinicCalc(v);
- $('cl-nt').textContent=v.name;$('cl-name').textContent=v.name;$('cl-tot').textContent='₹'+fn(Math.round(C.total));
+ $('cl-name').textContent=v.name;$('cl-tot').textContent='₹'+fn(Math.round(C.total));
  $('cl-per').textContent=fmtDate(C.P.from)+' se '+fmtDate(C.P.to);
  $('cl-th5').innerHTML='Net Amount<br>('+C.pct+'% of MRP)';
  $('cl-pl').innerHTML=(v.products||[]).map(p=>`<option value="${esc(p.name)}">`).join('');
- // 5 columns = screen width; Edit/Delete column screen ke bahar (right)
+ // 5 columns = screen width; Last Remaining + Edit/Delete columns screen ke bahar (right)
  const W=Math.max(300,($('cl-t').clientWidth||window.innerWidth-20)-3);
- const px=CL_PCT.map(x=>Math.round(x*W));px.push(CL_ACT);
+ const px=CL_PCT.map(x=>Math.round(x*W));px.push(CL_LR);px.push(CL_ACT);
  $('cl-cg').innerHTML=px.map(w=>`<col style="width:${w}px">`).join('');
  $('cl-tbl').style.width=px.reduce((a,b)=>a+b,0)+'px';
  let sn=0,st=0,sa=0;C.rows.forEach(r=>{sn+=r.net;st+=r.total;sa+=r.na});
- $('cl-body').innerHTML=(C.rows.map((r,i)=>`<tr class="${i%2?'g':''}"><td class="pn">${esc(r.p.name)}</td><td class="${r.net<0?'neg':''}">${r.net}</td><td>${r.p.mrp}</td><td>${r.total}</td><td>${r.na}</td><td class="act"><span class="pnb"><button class="clib e" onclick="editProd('${r.p.id}')">✎</button><button class="clib d" onclick="delProd('${r.p.id}')">${pendDel===r.p.id?'OK?':'✕'}</button></span></td></tr>`).join('')||'<tr><td colspan="6" style="padding:18px;color:#64748b">Abhi koi product nahi.</td></tr>')
-  +(C.rows.length?`<tr class="tt"><td class="pn">Total</td><td>${rd2(sn)}</td><td></td><td>${rd2(st)}</td><td>${rd2(sa)}</td><td></td></tr>`:'')}
+ $('cl-body').innerHTML=(C.rows.map((r,i)=>`<tr class="${i%2?'g':''}"><td class="pn">${esc(r.p.name)}</td><td class="${r.net<0?'neg':''}">${r.net}</td><td>${r.p.mrp}</td><td>${r.total}</td><td>${r.na}</td><td class="lrc"><input class="lri mono" type="number" step="any" inputmode="decimal" placeholder="—" value="${r.lrv==null?'':r.lrv}" onchange="setLR('${r.p.id}',this.value)"/></td><td class="act"><span class="pnb"><button class="clib e" onclick="editProd('${r.p.id}')">✎</button><button class="clib d" onclick="delProd('${r.p.id}')">${pendDel===r.p.id?'OK?':'✕'}</button></span></td></tr>`).join('')||'<tr><td colspan="7" style="padding:18px;color:#64748b">Abhi koi product nahi.</td></tr>')
+  +(C.rows.length?`<tr class="tt"><td class="pn">Total</td><td>${rd2(sn)}</td><td></td><td>${rd2(st)}</td><td>${rd2(sa)}</td><td></td><td></td></tr>`:'');
+ clBtns()}
 function clHint(){const v=cv();if(!v)return;const n=kv($('cl-p').value);const r=n?clinicCalc(v).rows.find(x=>kv(x.p.name)===n):null;
- $('cl-m').placeholder=r?String(r.p.mrp):'MRP/tab';$('cl-l').placeholder=r?String(r.last):'Last';$('cl-r').placeholder=r?String(r.rem):'Remain'}
+ $('cl-m').placeholder=r?String(r.p.mrp):'MRP/tab';$('cl-l').placeholder=r?String(r.base):'Last';$('cl-r').placeholder=(r&&r.lrv!=null)?String(r.lrv):'Remain'}
 
-/* ===== FIXED: addClinic (v21) =====
-   - form novalidate: browser validation ab chup-chaap block nahi karta
-   - entry ki date period se bahar ho to period us mahine par auto set
-   - koi bhi error aaye to toast me dikhega */
+/* Last Remaining column: haath se likhein -> Net Qty se minus hoga + History log me bhi jayega */
+function setLR(id,val){const v=cv();if(!v)return;const p=(v.products||[]).find(x=>x.id===id);if(!p)return;
+ const n=parseFloat(val);
+ if(isNaN(n)){p.lr=null;p.lrOn=false}
+ else{p.lr=n;p.lrOn=true;if(!v.moves)v.moves=[];v.moves.push({id:uid('m_'),pid:id,add:null,minus:null,last:null,rem:n,date:today()})}
+ save();renderClinic();toast(isNaN(n)?'Last Remaining hata diya':'Last Remaining saved')}
+
+/* Refresh: Net Qty sab zero. Added/Minus ginti se hatenge. History log safe rehta hai. */
+function clRefresh(){const v=cv();if(!v)return;
+ if(pendCl!=='r'){pendCl='r';clBtns();return toast('Net Qty sab zero ho jayegi. Confirm ke liye Refresh dobara dabayein')}
+ pendCl='';clMigrate(v);
+ (v.products||[]).forEach(p=>{p.base=0;p.lrOn=false});
+ (v.moves||[]).forEach(m=>{m.old=true});
+ save();renderClinic();toast('Refresh ho gaya • Net Qty zero (History safe hai)')}
+
+/* Update: Last Remaining column ki value -> Net Qty (base) me aa jati hai */
+function clUpdate(){const v=cv();if(!v)return;
+ if(pendCl!=='u'){pendCl='u';clBtns();return toast('Last Remaining Net Qty me aayega. Confirm ke liye Update dobara dabayein')}
+ pendCl='';clMigrate(v);let n=0;
+ (v.products||[]).forEach(p=>{if(p.lr!=null&&p.lr!==''&&!isNaN(Number(p.lr))){p.base=rd2(Number(p.lr));p.lr=null;p.lrOn=false;n++}});
+ save();renderClinic();toast(n+' products ka Last Remaining Net Qty me aa gaya')}
+
+/* ===== addClinic =====
+   - Last month's qty bharne par wo Net Qty ka base ban jata hai
+   - Qty remained bharne par wo Last Remaining column me aa jata hai (aur History me bhi) */
 function addClinic(e){
  e.preventDefault();
  try{
   const v=cv();if(!v)return toast('Doctor select nahi hai, wapas jaakar dobara kholein');
+  clMigrate(v);
   const name=$('cl-p').value.trim();if(!name)return toast('Product ka naam bharein');
   const g=id=>{const n=parseFloat($(id).value);return isNaN(n)?null:n};
   const mrp=g('cl-m'),add=g('cl-a'),mi=g('cl-n'),last=g('cl-l'),rem=g('cl-r');
@@ -1050,7 +1093,7 @@ function addClinic(e){
   let p=v.products.find(x=>kv(x.name)===kv(name));
   if(!p){
    if(mrp==null)return toast('Naya product hai — MRP/tab bharein');
-   p={id:uid('p_'),name,mrp};v.products.push(p);
+   p={id:uid('p_'),name,mrp,base:0,lr:null,lrOn:false};v.products.push(p);
   }else if(mrp!=null)p.mrp=mrp;
   if(add==null&&mi==null&&last==null&&rem==null&&mrp==null)return toast('+ ya − ya Last/Remain me kuch bharein');
   let date=$('cl-d').value||today();
@@ -1062,6 +1105,8 @@ function addClinic(e){
    v.from=y+'-'+m+'-01';v.to=y+'-'+m+'-'+String(ld).padStart(2,'0');
    msg='Entry saved • Period is mahine par set ho gaya';
   }
+  if(last!=null)p.base=last;
+  if(rem!=null){p.lr=rem;p.lrOn=true}
   if(add!=null||mi!=null||last!=null||rem!=null)v.moves.push({id:uid('m_'),pid:p.id,add,minus:mi,last,rem,date});
   ['cl-p','cl-m','cl-a','cl-n','cl-l','cl-r','cl-d'].forEach(i=>{$(i).value=''});
   $('cl-d').type='text';
@@ -1098,7 +1143,7 @@ function renderClog(){const v=cv();if(!v)return;const P=clinicPeriod(v);
 function delMove(id){if(pendDel!==id){pendDel=id;renderClog();return toast('Delete ke liye dubara "OK?" dabayein')}
  const v=cv();v.moves=(v.moves||[]).filter(m=>m.id!==id);pendDel=null;save();renderClog();renderClinic();toast('Entry deleted')}
 
-/* ---- Clinic image: sirf banner + table (Edit/Delete column ke bina), gallery me auto save ---- */
+/* ---- Clinic image: sirf banner + table (Last Remaining aur Edit/Delete column ke bina), gallery me auto save ---- */
 async function clImg(){const v=cv();if(!v)return;const C=clinicCalc(v);toast('Image ban rahi hai...');
  const W=1080,M=20,TW=W-2*M,BH=250,GAP=20,HH=120,TH=84;
  const cw=CL_PCT.map(x=>x*TW),cx=[M];cw.forEach((w,i)=>cx.push(cx[i]+w));
