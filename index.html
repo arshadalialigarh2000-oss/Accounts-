@@ -305,7 +305,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- SHEET (including Rate sheet) -->
 <div id="pg-sh" class="pg hidden">
- <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
+ <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb hidden" id="sh-wbtn" onclick="openCw()" title="Column width">↔</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
  <div id="sh-pl" class="hidden"><button class="plbar" onclick="plToggle()"><span id="pl-t"></span><span id="pl-a">▼</span></button><div id="pl-body" class="stt hidden"></div></div>
  <!-- Rate sheet dashboard: row range + total amount -->
  <div id="sh-rg" class="hidden"><div class="rgb">
@@ -407,6 +407,12 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div class="lf"><label>Date</label><input id="re-d" class="li" type="date"/></div>
 <button class="btn-p" style="width:100%;padding:12px">Update</button></form></div></div>
 
+<div id="m-shg" class="mb hidden"><div class="mc"><div class="mh"><h3>Row Edit</h3><button class="x" onclick="closeModal('m-shg')">✕</button></div>
+<form onsubmit="saveShEdit(event)"><input type="hidden" id="sg-id"/><div id="sg-fields"></div><div class="lf"><label>Date</label><input id="sg-date" class="li" type="date"/></div><button class="btn-p" style="width:100%;padding:12px">Update</button></form></div></div>
+<div id="m-cw" class="mb hidden"><div class="mc"><div class="mh"><h3>↔ Column Width</h3><button class="x" onclick="closeModal('m-cw')">✕</button></div>
+<div class="note" style="margin-bottom:10px">Width badal kar neeche <b>Save Width</b> dabayein, tabhi lagegi. Table par seedha drag karne se kuch nahi badlega.</div>
+<div class="rt" id="cw-list" style="margin-bottom:10px"></div>
+<div class="g2"><button type="button" class="btn-d" onclick="cwDefault()">Default par laayein</button><button type="button" class="btn-p" onclick="cwSave()">Save Width</button></div></div></div>
 <div id="m-sedit" class="mb hidden"><div class="mc"><div class="mh"><h3>Edit Entry</h3><button class="x" onclick="closeModal('m-sedit')">✕</button></div>
 <form onsubmit="saveShopEdit(event)"><input type="hidden" id="se-id"/>
 <div class="lf"><label>Vendor</label><input id="se-v" class="li" list="s-vlist" autocomplete="off" required/></div>
@@ -509,7 +515,12 @@ function renderCustom(){$('h-custom').innerHTML=state.custom.map(a=>{const c=CAT
  return `<div class="big" onclick="openCash('${a.id}')"><div class="left">${penBtn(a.id)}<div class="ic">${c[0]}</div><div><h3>${esc(a.name)}</h3><small>${c[1]} account</small></div></div><div class="amt mono"><small>${accInfo(a.id).l}</small><span>${accInfo(a.id).v}</span></div></div>`}).join('')}
 function createAcc(e){e.preventDefault();const name=$('ac-name').value.trim();if(!name)return;
  const id='a_'+Date.now();let fmt=$('ac-fmt').value;const cat=$('ac-cat').value;if(fmt==='cash'&&cat==='udhaar')fmt='udhaar';
- let cols=null;if(fmt==='sheet'){cols=dsCols.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),t:c.t}));if(!cols.length)return toast('Kam se kam ek column ka naam likhein')}
+ let cols=null;if(fmt==='sheet'){const keep=[];dsCols.forEach((c,o)=>{if(c.n.trim())keep.push(o)});const mp={};keep.forEach((o,ni)=>mp[o]=ni);let bad=null;
+  cols=keep.map(o=>{const c=dsCols[o],x={n:c.n.trim(),t:c.t};if(c.t==='calc'){const f=c.f||{};
+   const okA=typeof f.a==='number'&&(f.a in mp)&&f.a<o,okB=f.b==='k'?(f.k!==''&&f.k!=null&&!isNaN(Number(f.k))):(typeof f.b==='number'&&(f.b in mp)&&f.b<o);
+   if(!okA||!okB){bad=bad||x.n;return x}
+   x.f={a:mp[f.a],op:f.op||'*',b:f.b==='k'?'k':mp[f.b]};if(f.b==='k')x.f.k=Number(f.k)}return x});
+  if(bad)return toast('"'+bad+'" ka formula poora karein');if(!cols.length)return toast('Kam se kam ek column ka naam likhein')}
  state.custom.push(cols?{id,name,cat,fmt,cols}:{id,name,cat,fmt});state.accounts[id]=[];
  save();closeModal('m-acc');$('ac-name').value='';$('ac-fmt').value='cash';dsCols=[{n:'',t:'text'}];fmtChange();renderHome();toast(name+' account ban gaya!')}
 function cashBal(k){return (state.accounts[k]||[]).reduce((s,e)=>s+(e.type==='in'?1:-1)*Number(e.amount||0),0)}
@@ -901,24 +912,59 @@ function rgFill(){
 function accInfo(k){const f=fmtOf(k);
  if(f==='udhaar')return{l:'Total Baaki',v:inr(udTotal(k))};
  if(f==='rate')return{l:'Items',v:String(plItems(k).length)};
- if(f==='personal'||f==='sheet'){const cs=colsOf(k),R=shRows(k),ni=cs.map((c,i)=>c.t==='num'?i:-1).filter(i=>i>=0),sum=i=>R.reduce((s,e)=>s+Number(e.v[i]||0),0);
+ if(f==='personal'||f==='sheet'){const cs=colsOf(k),R=shRows(k),ni=cs.map((c,i)=>c.t!=='text'?i:-1).filter(i=>i>=0),sum=i=>R.reduce((s,e)=>s+Number(shVals(cs,e.v)[i]||0),0);
   if(f==='personal')return{l:'Total Baaki',v:inr(rd2(sum(1)-sum(3)))};
   if(ni.length)return{l:cs[ni[0]].n,v:inr(rd2(sum(ni[0])))};
   return{l:'Entries',v:String(R.length)}}
  return{l:'Balance',v:inr(Math.round(cashBal(k)*100)/100)}}
 
 function fmtChange(){const v=$('ac-fmt').value==='sheet';$('ac-ds').classList.toggle('hidden',!v);if(v)renderDs()}
-function renderDs(){$('ds-list').innerHTML=dsCols.map((c,i)=>`<div style="display:flex;gap:6px;margin-bottom:6px"><input class="li" style="flex:1" placeholder="Column ${i+1} ka naam" value="${esc(c.n)}" oninput="dsCols[${i}].n=this.value"/><select class="li" style="width:96px" onchange="dsCols[${i}].t=this.value"><option value="text"${c.t==='text'?' selected':''}>Text</option><option value="num"${c.t==='num'?' selected':''}>Number</option></select><button type="button" class="ml" style="background:none;color:#94a3b8" onclick="dsDel(${i})">✕</button></div>`).join('')}
+const FOPS=[['*','× Multiply (into)'],['+','+ Jodna (plus)'],['-','− Ghatana (minus)'],['/','÷ Divide (bhaag)'],['pct','% — A ka B percent'],['addpct','A + B% (percent badhana, jaise GST)'],['subpct','A − B% (percent ghatana, jaise discount)']];
+function dsNumOpts(i,sel){return dsCols.slice(0,i).map((x,j)=>x.t==='text'?'':`<option value="${j}"${sel===j?' selected':''}>${j+1}. ${esc(x.n||('Column '+(j+1)))}</option>`).join('')}
+function dsT(i,v){dsCols[i].t=v;if(v==='calc'&&!dsCols[i].f)dsCols[i].f={a:'',op:'*',b:'',k:''};renderDs()}
+function dsF(i,key,val){const f=dsCols[i].f;if(key==='a')f.a=val===''?'':Number(val);else if(key==='b'){f.b=(val===''||val==='k')?val:Number(val);renderDs()}else if(key==='op')f.op=val;else f.k=val}
+function renderDs(){$('ds-list').innerHTML=dsCols.map((c,i)=>{const f=c.f||{};
+ const head=`<div style="display:flex;gap:6px"><input class="li" style="flex:1" placeholder="Column ${i+1} ka naam" value="${esc(c.n)}" oninput="dsCols[${i}].n=this.value"/><select class="li" style="width:104px" onchange="dsT(${i},this.value)"><option value="text"${c.t==='text'?' selected':''}>Text</option><option value="num"${c.t==='num'?' selected':''}>Number</option><option value="calc"${c.t==='calc'?' selected':''}>Formula ƒ</option></select><button type="button" class="ml" style="background:none;color:#94a3b8" onclick="dsDel(${i})">✕</button></div>`;
+ let fm='';
+ if(c.t==='calc'){const o1=dsNumOpts(i,f.a),o2=dsNumOpts(i,f.b);
+  fm=o1?`<div class="note" style="margin-top:6px;display:grid;gap:6px"><b>Is column ki value apne aap nikalegi:</b><select class="li" onchange="dsF(${i},'a',this.value)"><option value="">Pehla column chunein…</option>${o1}</select><select class="li" onchange="dsF(${i},'op',this.value)">${FOPS.map(o=>`<option value="${o[0]}"${f.op===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select class="li" onchange="dsF(${i},'b',this.value)"><option value="">Dusra chunein…</option>${o2}<option value="k"${f.b==='k'?' selected':''}>✎ Fixed number (jaise 5)</option></select>${f.b==='k'?`<input class="li mono" type="number" step="any" placeholder="Number / percent likhein" value="${esc(f.k)}" oninput="dsF(${i},'k',this.value)"/>`:''}</div>`
+  :'<div class="note" style="margin-top:6px">Formula ke liye is column se upar pehle koi <b>Number</b> column banayein.</div>'}
+ return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px;margin-bottom:8px">${head}${fm}</div>`}).join('')}
 function dsAdd(){dsCols.push({n:'',t:'text'});renderDs()}
-function dsDel(i){if(dsCols.length>1){dsCols.splice(i,1);renderDs()}}
+function dsDel(i){if(dsCols.length>1){dsCols.splice(i,1);dsCols.forEach(c=>{if(c.f)['a','b'].forEach(k=>{const x=c.f[k];if(typeof x==='number')c.f[k]=x===i?'':(x>i?x-1:x)})});renderDs()}}
 function shScrollEnd(){const t=$('sh-st');if(t)setTimeout(()=>{t.scrollTop=t.scrollHeight},30)}
 
+/* ---- Formula columns, row edit, column width (custom sheets) ---- */
+function calcCol(c,out){const f=c.f;if(!f)return 0;const A=Number(out[f.a])||0,B=f.b==='k'?(Number(f.k)||0):(Number(out[f.b])||0);let r=0;
+ switch(f.op){case'*':r=A*B;break;case'+':r=A+B;break;case'-':r=A-B;break;case'/':r=B?A/B:0;break;case'pct':r=A*B/100;break;case'addpct':r=A*(1+B/100);break;case'subpct':r=A*(1-B/100);break}
+ return rd2(r)}
+function shVals(cs,v){const out=[];cs.forEach((c,i)=>{out[i]=c.t==='calc'?calcCol(c,out):v[i]});return out}
+function fDesc(cs,c){const f=c.f||{},nm=j=>(cs[j]?cs[j].n:'?'),A=nm(f.a),B=f.b==='k'?(f.k==null?0:f.k):nm(f.b);
+ return({'*':A+' × '+B,'+':A+' + '+B,'-':A+' − '+B,'/':A+' ÷ '+B,'pct':A+' ka '+B+'%','addpct':A+' + '+B+'%','subpct':A+' − '+B+'%'})[f.op]||''}
+function openShEdit(id){const cs=colsOf(shId),e=(state.accounts[shId]||[]).find(x=>x.id===id);if(!e)return;const vv=shVals(cs,e.v);
+ $('sg-id').value=id;$('sg-date').value=e.at||today();
+ $('sg-fields').innerHTML=cs.map((c,i)=>c.t==='calc'?`<div class="lf"><label>${esc(c.n)} ƒ <small style="color:#64748b">(${esc(fDesc(cs,c))}) — auto</small></label><input class="li mono" value="${vv[i]}" readonly/></div>`:`<div class="lf"><label>${esc(c.n)}</label><input id="sg-f${i}" class="li${c.t==='num'?' mono':''}" ${c.t==='num'?'type="number" step="0.01"':'type="text"'} value="${esc(c.t==='num'?(e.v[i]||''):(e.v[i]==null?'':e.v[i]))}"/></div>`).join('');
+ openModal('m-shg')}
+function saveShEdit(ev){ev.preventDefault();const cs=colsOf(shId),e=(state.accounts[shId]||[]).find(x=>x.id===$('sg-id').value);if(!e)return;
+ const v=cs.map((c,i)=>c.t==='calc'?0:c.t==='num'?(parseFloat($('sg-f'+i).value)||0):$('sg-f'+i).value.trim());
+ if(!v.some((x,i)=>cs[i].t!=='calc'&&x))return toast('Kuch to bharein');
+ e.v=v;e.at=$('sg-date').value||e.at;save();closeModal('m-shg');renderSheet();toast('Row update ho gayi')}
+function shDefPx(cs){const W=Math.max(320,$('sh-st').clientWidth-4),wt=cs.map(c=>c.t==='text'?3:1.5).concat([1.7,1.2]),sm=wt.reduce((a,b)=>a+b,0);return wt.map(w=>Math.round(w/sm*W))}
+function shPx(k,cs){const a=cAcc(k);if(!a||!Array.isArray(a.cw))return null;return shDefPx(cs).map((x,j)=>{const v=Number(a.cw[j]);return v>0?v:x})}
+let cwTmp=[];
+function openCw(){const a=cAcc(shId);if(!a||!a.cols)return;const d=shDefPx(a.cols);cwTmp=d.map((x,j)=>Array.isArray(a.cw)&&Number(a.cw[j])>0?Number(a.cw[j]):x);renderCw();openModal('m-cw')}
+function renderCw(){const names=colsOf(shId).map(c=>c.n).concat(['Date','Edit / Delete']);
+ $('cw-list').innerHTML=names.map((n,j)=>`<div class="rr"><b style="font-size:13px">${esc(n)}</b><div style="display:flex;align-items:center;gap:4px"><button type="button" class="ml" onclick="cwStep(${j},-10)">−</button><input id="cw-${j}" class="li mono" style="width:70px;padding:6px;text-align:center" type="number" min="40" max="600" step="5" value="${cwTmp[j]}" onchange="cwSet(${j},this.value)"/><button type="button" class="ml" onclick="cwStep(${j},10)">+</button><small style="color:#94a3b8">px</small></div></div>`).join('')}
+function cwSet(j,v){let n=parseInt(v,10);if(isNaN(n))n=cwTmp[j];n=Math.min(600,Math.max(40,n));cwTmp[j]=n;$('cw-'+j).value=n}
+function cwStep(j,d){cwSet(j,(parseInt($('cw-'+j).value,10)||cwTmp[j])+d)}
+function cwSave(){const a=cAcc(shId);if(!a)return;a.cw=cwTmp.map((x,j)=>{const n=parseInt($('cw-'+j).value,10);return isNaN(n)?x:Math.min(600,Math.max(40,n))});save();closeModal('m-cw');renderSheet();toast('Column width save ho gayi')}
+function cwDefault(){const a=cAcc(shId);if(!a)return;delete a.cw;save();closeModal('m-cw');renderSheet();toast('Default width wapas aa gayi')}
 function openSheet(k){shId=k;cashKey=k;$('sh-q').value='';plOpen=false;const cs=colsOf(k);
  if(fmtOf(k)==='rate'){
   $('sh-form').innerHTML=RATE_FORM;
   $('sh-form').style.gridTemplateColumns='repeat(4,1fr)';
  }else{
-  $('sh-form').innerHTML=cs.map((c,i)=>`<input id="sh-f${i}" class="ai" ${c.t==='num'?'type="number" step="0.01"':'type="text"'} placeholder="${esc(c.n)}${c.t==='num'?' ₹':''}" autocomplete="off" style="grid-column:span 3"${i===0&&c.t!=='num'?' list="sh-nl"':''}/>`).join('')+'<button class="adb" style="grid-column:span 6;padding:8px">Add</button>';
+  $('sh-form').innerHTML=cs.map((c,i)=>c.t==='calc'?'':`<input id="sh-f${i}" class="ai" ${c.t==='num'?'type="number" step="0.01"':'type="text"'} placeholder="${esc(c.n)}${c.t==='num'?' ₹':''}" autocomplete="off" style="grid-column:span 3"${i===0&&c.t==='text'?' list="sh-nl"':''}/>`).join('')+'<button class="adb" style="grid-column:span 6;padding:8px">Add</button>';
   $('sh-form').style.gridTemplateColumns='repeat(6,1fr)';
  }
  show('pg-sh');renderSheet();shScrollEnd()}
@@ -926,9 +972,10 @@ function openSheet(k){shId=k;cashKey=k;$('sh-q').value='';plOpen=false;const cs=
 function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
  $('sh-title').textContent=accName(k);$('sh-tot').textContent=accInfo(k).v;
  const all=shRows(k),q=kv($('sh-q').value);
- const rows=q?all.filter(e=>cs.some((c,i)=>c.t!=='num'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
+ const rows=q?all.filter(e=>cs.some((c,i)=>c.t==='text'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
  const tbl=$('sh-st').querySelector('table'),isR=fmtOf(k)==='rate';$('pg-sh').classList.toggle('rate',isR);
  $('sh-rg').classList.toggle('hidden',!isR);
+ $('sh-wbtn').classList.toggle('hidden',!(cAcc(k)&&fmtOf(k)==='sheet'));
  if(isR){
   const W=Math.max(320,$('sh-st').clientWidth-4);
   // Products, Net rate, Price, MRP, Rate, GST, Qty, Date, Net Amount, Edit/Delete
@@ -937,10 +984,11 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
   tbl.style.width=px.reduce((a,b)=>a+b,0)+'px';
   $('sh-th').innerHTML='<tr><th>Products</th><th class="hn">Net rate</th><th class="hn">Price</th><th class="hn">MRP</th><th class="hn">Rate</th><th class="hn">GST %</th><th class="hn">Qty</th><th>Date</th><th class="hn">Net<br>Amount</th><th></th></tr>';
  }else{
-  tbl.style.width='';
-  const wt=cs.map(c=>c.t==='num'?1.5:3).concat([1.7,0.8]),sm=wt.reduce((a,b)=>a+b,0);
-  $('sh-cg').innerHTML=wt.map(w=>`<col style="width:${(w/sm*100).toFixed(1)}%">`).join('');
-  $('sh-th').innerHTML='<tr>'+cs.map(c=>`<th class="${c.t==='num'?'hn':''}">${esc(c.n)}</th>`).join('')+'<th>Date</th><th></th></tr>';
+  const px=shPx(k,cs);
+  if(px){$('sh-cg').innerHTML=px.map(w=>`<col style="width:${w}px">`).join('');tbl.style.width=px.reduce((a,b)=>a+b,0)+'px'}
+  else{tbl.style.width='';const wt=cs.map(c=>c.t==='text'?3:1.5).concat([1.7,1.2]),sm=wt.reduce((a,b)=>a+b,0);
+   $('sh-cg').innerHTML=wt.map(w=>`<col style="width:${(w/sm*100).toFixed(1)}%">`).join('')}
+  $('sh-th').innerHTML='<tr>'+cs.map(c=>`<th class="${c.t==='text'?'':'hn'}">${esc(c.n)}${c.t==='calc'?' ƒ':''}</th>`).join('')+'<th>Date</th><th></th></tr>';
  }
  $('sh-nl').innerHTML=[...new Set(all.map(e=>e.v[0]).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
  $('sh-info').textContent=q?`${rows.length} entries mili (kul ${all.length})`:`Kul ${all.length} entries`;
@@ -955,16 +1003,17 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
   }).join('')||`<tr><td colspan="10" style="padding:18px;color:#64748b">Abhi koi entry nahi. Neeche se Product + Rate + (GST optional) + MRP + Qty add karein.</td></tr>`);
   rgFill();rgUpdate();
  }else{
-  const sums=cs.map((c,i)=>c.t==='num'?rd2(rows.reduce((s,e)=>s+Number(e.v[i]||0),0)):'');
-  $('sh-body').innerHTML=(rows.map((e,i)=>`<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='num'?'':'sv'}">${c.t==='num'?(e.v[j]||''):esc(e.v[j])}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Kul</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
+  const VV=new Map(rows.map(e=>[e,shVals(cs,e.v)]));
+  const sums=cs.map((c,i)=>c.t==='text'?'':rd2(rows.reduce((s,e)=>s+Number(VV.get(e)[i]||0),0)));
+  $('sh-body').innerHTML=(rows.map((e,i)=>{const vv=VV.get(e);return `<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='text'?'sv':''}">${c.t==='text'?esc(vv[j]):(vv[j]||'')}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra ed" onclick="openShEdit('${e.id}')">✎</button><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`}).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Kul</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
  }
 }
 
 function addSheet(e){e.preventDefault();if(fmtOf(shId)==='rate')return addRateEntry(e);const cs=colsOf(shId);
- const v=cs.map((c,i)=>c.t==='num'?(parseFloat($('sh-f'+i).value)||0):$('sh-f'+i).value.trim());
- if(!v.some(x=>x))return toast('Kuch to bharein');
+ const v=cs.map((c,i)=>c.t==='calc'?0:c.t==='num'?(parseFloat($('sh-f'+i).value)||0):$('sh-f'+i).value.trim());
+ if(!v.some((x,i)=>cs[i].t!=='calc'&&x))return toast('Kuch to bharein');
  (state.accounts[shId]||(state.accounts[shId]=[])).push({id:uid('h_'),v,at:today()});
- cs.forEach((c,i)=>{$('sh-f'+i).value=''});save();renderSheet();shScrollEnd();toast('Entry saved')}
+ cs.forEach((c,i)=>{if(c.t!=='calc')$('sh-f'+i).value=''});save();renderSheet();shScrollEnd();toast('Entry saved')}
 function addRateEntry(e){e.preventDefault();
  const name=$('sh-f0').value.trim();if(!name)return toast('Product ka naam bharein');
  const rate=parseFloat($('sh-f1').value);if(isNaN(rate)||rate<0)return toast('Sahi Rate bharein');
@@ -1260,4 +1309,4 @@ renderHome();refreshItems();
 {const b=document.getElementById('boot');if(b)b.remove()}
 </script>
 </body>
-</html>                    
+</html>
