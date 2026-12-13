@@ -247,7 +247,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <!-- CASHBOOK -->
 <div id="pg-cash" class="pg hidden">
  <div class="nav no-print"><div class="l"><button class="nb" onclick="show('pg-home');renderHome()">← Home</button><div><small>Page 2 • Account</small><div class="t" id="c-name"></div></div></div>
- <div style="display:flex;gap:6px"><button class="nb" onclick="openImport('cash')">📥</button><button class="nb pdf" onclick="window.print()">PDF / Print</button></div></div>
+ <div style="display:flex;gap:6px"><button class="nb" onclick="openImport('cash')">📥</button><button class="nb wa" onclick="cashImg()">📷 Image</button><button class="nb pdf" onclick="window.print()">PDF / Print</button></div></div>
  <div class="ws">
   <div class="ban"><div class="a"><h2 id="c-title"></h2></div><div class="b mono" id="c-bal">0</div></div>
   <div class="sc"><table><thead><tr><th>Date</th><th class="tl">Particular</th><th>Jama (+)</th><th>Kharch (−)</th><th>Balance</th><th class="ca no-print"></th></tr></thead><tbody id="c-body"></tbody></table></div>
@@ -289,7 +289,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- UDHAAR -->
 <div id="pg-ud" class="pg hidden">
- <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="ud-title"></b><span id="ud-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('ud')">📥</button></div>
+ <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="ud-title"></b><span id="ud-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('ud')">📥</button><button class="gb" onclick="udImg()" title="Image">📷</button></div>
  <div class="srch"><input id="ud-q" list="ud-nl" placeholder="🔍 Naam search karein" oninput="udInput()" autocomplete="off"/></div>
  <div id="ud-sug" class="chips hidden" style="grid-template-columns:1fr;max-height:50vh;overflow:auto"></div>
  <div class="sinfo" id="ud-info" style="margin-top:4px"></div>
@@ -305,7 +305,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- SHEET (including Rate sheet) -->
 <div id="pg-sh" class="pg hidden">
- <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb hidden" id="sh-wbtn" onclick="openCw()" title="Column width">↔</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
+ <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb hidden" id="sh-wbtn" onclick="openCw()" title="Column width">↔</button><button class="gb" onclick="shImg()" title="Image">📷</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
  <div id="sh-pl" class="hidden"><button class="plbar" onclick="plToggle()"><span id="pl-t"></span><span id="pl-a">▼</span></button><div id="pl-body" class="stt hidden"></div></div>
  <!-- Rate sheet dashboard: row range + total amount -->
  <div id="sh-rg" class="hidden"><div class="rgb">
@@ -1231,6 +1231,92 @@ async function clImg(){const v=cv();if(!v)return;const C=clinicCalc(v);toast('Im
  a.download=v.name.replace(/[^a-z0-9]/gi,'_')+'_'+today()+'.jpg';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  toast('Image gallery me save ho gayi')}
+
+/* ---------- ACCOUNT IMAGE (sirf data columns; Date aur Edit/Delete nahi) ---------- */
+async function imgTable(o){
+ const W=1080,X0=20,TW=W-2*X0,BAN=190,MAXH=1900,n=o.heads.length;
+ const sm=o.wt.reduce((a,b)=>a+b,0),cw=o.wt.map(w=>w/sm*TW),fs=n>7?20:n>5?22:25,lh=fs+9,fnt='800 '+fs+'px sans-serif';
+ const mc=document.createElement('canvas').getContext('2d');
+ const clip=(t,max)=>{mc.font=fnt;let s=String(t==null?'':t);if(mc.measureText(s).width<=max)return s;while(s.length>1&&mc.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
+ const wrap=(t,max,maxL)=>{mc.font=fnt;const ws=String(t==null?'':t).split(/\s+/),out=[];let cur='';ws.forEach(w=>{const tr=cur?cur+' '+w:w;if(mc.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr});if(cur)out.push(cur);if(!out.length)out.push('');const r=out.slice(0,maxL).map(l=>clip(l,max));if(out.length>maxL)r[maxL-1]=clip(out[maxL-1]+'…',max);return r};
+ const hl=o.heads.map((h,i)=>wrap(h,cw[i]-12,3)),HDR=Math.max(70,Math.max(...hl.map(l=>l.length))*lh+22);
+ const cells=o.rows.map(r=>r.map((v,i)=>o.al[i]==='l'?wrap(v,cw[i]-16,3):[clip(v,cw[i]-8)]));
+ const rh=cells.map(cs=>Math.max(56,Math.max(...cs.map(x=>x.length))*lh+20)),FH=o.foot?64:0;
+ const BASE=BAN+HDR+10,pages=[];let cur=[],h=BASE;
+ rh.forEach((x,i)=>{if(h+x>MAXH&&cur.length){pages.push(cur);cur=[];h=BASE}cur.push(i);h+=x});pages.push(cur);
+ const cx=[X0];cw.forEach((w,i)=>cx.push(cx[i]+w));
+ const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+ const fit=(c,t,max,size)=>{do{c.font='800 '+size+'px sans-serif';size-=2}while(c.measureText(t).width>max&&size>14)};
+ toast('Image ban rahi hai...');
+ const blobs=[];
+ for(let p=0;p<pages.length;p++){
+  const idx=pages[p],last=p===pages.length-1;let H=BASE+20;idx.forEach(i=>H+=rh[i]);if(last)H+=FH;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  const bw=W-40,lw=Math.round(bw*7/12);
+  let g=c.createLinearGradient(0,10,0,BAN-10);g.addColorStop(0,'#2563eb');g.addColorStop(1,'#1e3a8a');
+  c.fillStyle=g;rr(c,20,10,bw,BAN-20,24);c.fill();
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  fit(c,o.name,lw-30,46);c.fillText(o.name,20+lw/2,BAN/2-22);
+  c.font='800 34px sans-serif';c.fillText(o.label||'',20+lw/2,BAN/2+28);
+  const bx=20+lw+10,bwid=bw-lw-20;
+  g=c.createLinearGradient(0,25,0,BAN-25);g.addColorStop(0,'#fde68a');g.addColorStop(1,'#f59e0b');
+  c.fillStyle=g;rr(c,bx,25,bwid,BAN-50,18);c.fill();
+  c.fillStyle='#1e293b';fit(c,o.total,bwid-20,72);c.fillText(o.total,bx+bwid/2,BAN/2);
+  let y=BAN+10;c.fillStyle='#1e3a8a';c.fillRect(X0,y,TW,HDR);
+  c.fillStyle='#fff';c.font='800 '+(fs+1)+'px sans-serif';c.textAlign='center';
+  hl.forEach((L,i)=>{L.forEach((l,k)=>c.fillText(l,cx[i]+cw[i]/2,y+HDR/2+(k-(L.length-1)/2)*lh));if(i){c.strokeStyle='#334e9b';c.lineWidth=2;c.beginPath();c.moveTo(cx[i],y);c.lineTo(cx[i],y+HDR);c.stroke()}});
+  y+=HDR;
+  idx.forEach((ri,vi)=>{const hh=rh[ri];c.fillStyle=vi%2?'#fff':'#e8f0fe';c.fillRect(X0,y,TW,hh);
+   cells[ri].forEach((L,i)=>{c.strokeStyle='#7c8b9e';c.lineWidth=1.5;c.strokeRect(cx[i],y,cw[i],hh);c.fillStyle='#000';c.font=fnt;
+    if(o.al[i]==='l'){c.textAlign='left';L.forEach((l,k)=>c.fillText(l,cx[i]+8,y+hh/2+(k-(L.length-1)/2)*lh))}
+    else{c.textAlign='center';c.fillText(L[0],cx[i]+cw[i]/2,y+hh/2)}});
+   c.textAlign='center';y+=hh});
+  if(last&&o.foot){c.fillStyle='#1e3a8a';c.fillRect(X0,y,TW,FH);c.fillStyle='#fff';c.font='900 '+(fs+2)+'px sans-serif';
+   o.foot.forEach((t,i)=>{if(t===''||t==null)return;if(i===0){c.textAlign='left';c.fillText(clip(t,cw[0]-16),cx[0]+8,y+FH/2)}else{c.textAlign='center';c.fillText(String(t),cx[i]+cw[i]/2,y+FH/2)}});
+   c.textAlign='center';y+=FH}
+  if(pages.length>1){c.fillStyle='#64748b';c.font='700 20px sans-serif';c.textAlign='right';c.fillText((p+1)+' / '+pages.length,W-24,H-10)}
+  blobs.push(await new Promise(res=>cv.toBlob(res,'image/jpeg',0.92)));
+ }
+ const base=(String(o.name).replace(/[^a-z0-9]/gi,'_').replace(/_+/g,'_')||'account')+'_'+today();
+ for(let i=0;i<blobs.length;i++){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blobs[i]);
+  a.download=base+(blobs.length>1?'_'+(i+1):'')+'.jpg';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  await new Promise(r=>setTimeout(r,600));
+ }
+ toast(blobs.length+' image gallery me save ho gayi');
+}
+function shImg(){const k=shId,cs=colsOf(k);if(!cs.length)return;const isR=fmtOf(k)==='rate',info=accInfo(k);
+ const all=shRows(k),q=kv($('sh-q').value);
+ const rows=q?all.filter(e=>cs.some((c,i)=>c.t==='text'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
+ if(!rows.length)return toast('Image ke liye koi entry nahi hai');
+ const o={name:accName(k),label:info.l,total:info.v};
+ if(isR){
+  let sna=0;
+  o.heads=['Products','Net rate','Price','MRP','Rate','GST %','Qty','Net Amount'];o.al=['l','c','c','c','c','c','c','c'];o.wt=[3,1.5,1.5,1.4,1.3,1.2,1.2,1.8];
+  o.rows=rows.map(e=>{const rate=Number(e.v[4]||0),gst=e.v[5]==null||e.v[5]===''?5:Number(e.v[5]),r=calcNetPrice(rate,gst,state.rf.add,state.rf.mp),na=rateNetAmt(e);sna+=na;return[e.v[0],r.net,r.price,e.v[3]||'',rate||'',gst,e.v[6]||'',na]});
+  o.foot=['Kul','','','','','','',rd2(sna)];
+ }else{
+  const VV=rows.map(e=>shVals(cs,e.v));
+  o.heads=cs.map(c=>c.n);o.al=cs.map(c=>c.t==='text'?'l':'c');o.wt=cs.map(c=>c.t==='text'?3:1.5);
+  o.rows=VV.map(vv=>cs.map((c,j)=>c.t==='text'?(vv[j]==null?'':vv[j]):(vv[j]||'')));
+  o.foot=cs.map((c,i)=>i===0?'Kul':(c.t==='text'?'':rd2(VV.reduce((s,vv)=>s+Number(vv[i]||0),0))));
+ }
+ imgTable(o)}
+function udImg(){const a=state.custom.find(x=>x.id===udId);if(!a)return;const{rows,run}=udCalc(udId),q=kv($('ud-q').value);
+ let list=rows,net=0;
+ if(q){const mk=[...new Set(rows.map(r=>r.k))].filter(k=>k.includes(q));list=rows.filter(r=>mk.includes(r.k));mk.forEach(k=>net+=run[k])}
+ else Object.values(run).forEach(v=>net+=v);
+ net=rd2(net);if(!list.length)return toast('Image ke liye koi entry nahi hai');
+ let sa=0,sp=0;list.forEach(r=>{sa+=Number(r.amount||0);sp+=Number(r.paid||0)});
+ imgTable({name:a.name,label:'Total Baaki',total:'₹'+fn(net),heads:['Name','Amount','Description','Paid','Net amount'],al:['l','c','l','c','c'],wt:[3,1.5,3,1.5,1.7],rows:list.map(r=>[r.name,r.amount||'',r.desc||'',r.paid||'',r.net]),foot:['Kul',rd2(sa),'',rd2(sp),net]})}
+function cashImg(){const k=cashKey;if(!k)return;const list=(state.accounts[k]||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
+ if(!list.length)return toast('Image ke liye koi entry nahi hai');
+ let run=0,si=0,so=0;const rows=list.map(e=>{const amt=Number(e.amount||0);run=rd2(run+(e.type==='in'?1:-1)*amt);if(e.type==='in')si+=amt;else so+=amt;return[e.particular,e.type==='in'?amt:'',e.type==='out'?amt:'',run]});
+ const info=accInfo(k);
+ imgTable({name:accName(k),label:info.l,total:info.v,heads:['Particular','Jama (+)','Kharch (−)','Balance'],al:['l','c','c','c'],wt:[3.2,1.5,1.5,1.6],rows,foot:['Kul',rd2(si),rd2(so),run]})}
 
 /* ---------- IMPORT ---------- */
 function openImport(mode){impMode=mode;let help='';
