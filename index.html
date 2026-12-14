@@ -937,7 +937,7 @@ function renderDs(){$('ds-list').innerHTML=dsCols.map((c,i)=>{const f=c.f||{};
  const head=`<div style="display:flex;gap:6px"><input class="li" style="flex:1" placeholder="Column ${i+1} ka naam" value="${esc(c.n)}" oninput="dsCols[${i}].n=this.value"/><select class="li" style="width:104px" onchange="dsT(${i},this.value)"><option value="text"${c.t==='text'?' selected':''}>Text</option><option value="num"${c.t==='num'?' selected':''}>Number</option><option value="calc"${c.t==='calc'?' selected':''}>Formula ƒ</option></select><button type="button" class="ml" style="background:none;color:#94a3b8" onclick="dsDel(${i})">✕</button></div>`;
  let fm='';
  if(c.t==='calc'){const o1=dsNumOpts(i,f.a),o2=dsNumOpts(i,f.b);
-  fm=o1?`<div class="note" style="margin-top:6px;display:grid;gap:6px"><b>Is column ki value apne aap nikalegi:</b><select class="li" onchange="dsF(${i},'a',this.value)"><option value="">Pehla column chunein…</option>${o1}</select><select class="li" onchange="dsF(${i},'op',this.value)">${FOPS.map(o=>`<option value="${o[0]}"${f.op===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select class="li" onchange="dsF(${i},'b',this.value)"><option value="">Dusra chunein…</option>${o2}<option value="k"${f.b==='k'?' selected':''}>✎ Fixed number (jaise 5)</option></select>${f.b==='k'?`<input class="li mono" type="number" step="any" placeholder="Number / percent likhein" value="${esc(f.k)}" oninput="dsF(${i},'k',this.value)"/>`:''}</div>`
+    fm=o1?`<div class="note" style="margin-top:6px;display:grid;gap:6px"><b>Is column ki value apne aap nikalegi:</b><select class="li" onchange="dsF(${i},'a',this.value)"><option value="">Pehla column chunein…</option>${o1}</select><select class="li" onchange="dsF(${i},'op',this.value)">${FOPS.map(o=>`<option value="${o[0]}"${f.op===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select class="li" onchange="dsF(${i},'b',this.value)"><option value="">Dusra chunein…</option>${o2}<option value="k"${f.b==='k'?' selected':''}>✎ Fixed number (jaise 5)</option></select>${f.b==='k'?`<input class="li mono" type="number" step="any" placeholder="Number / percent likhein" value="${esc(f.k)}" oninput="dsF(${i},'k',this.value)"/>`:''}</div>`
   :'<div class="note" style="margin-top:6px">Formula ke liye is column se upar pehle koi <b>Number</b> column banayein.</div>'}
  return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px;margin-bottom:8px">${head}${fm}</div>`}).join('')}
 function dsAdd(){dsCols.push({n:'',t:'text'});renderDs()}
@@ -1024,6 +1024,18 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
    return `<tr data-no="${no}" class="${i%2?'':'o'}"><td class="sv"><span class="rno">${no}</span>${esc(e.v[0])}</td><td>${net}</td><td>${price}</td><td>${e.v[3]||''}</td><td>${rate||''}</td><td>${gst}</td><td>${e.v[6]||''}</td><td class="sd">${fmtShort(e.at)}</td><td class="nam mono">${na}</td><td class="sd"><button class="ra" onclick="openRedit('${e.id}')">✎</button> <button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`
   }).join('')||`<tr><td colspan="10" style="padding:18px;color:#64748b">Abhi koi entry nahi. Neeche se Product + Rate + (GST optional) + MRP + Qty add karein.</td></tr>`);
   rgFill();rgUpdate();
+ }else{
+  const VV=new Map(rows.map(e=>[e,shVals(cs,e.v)]));
+  const sums=cs.map((c,i)=>c.t==='text'?'':rd2(rows.reduce((s,e)=>s+Number(VV.get(e)[i]||0),0)));
+  $('sh-body').innerHTML=(rows.map((e,i)=>{const vv=VV.get(e);return `<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='text'?'sv':''}">${c.t==='text'?esc(vv[j]):(vv[j]||'')}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra ed" onclick="openShEdit('${e.id}')">✎</button><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`}).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Total</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
+ }
+}
+
+function addSheet(e){e.preventDefault();if(fmtOf(shId)==='rate')return addRateEntry(e);const cs=colsOf(shId);
+ if(isBill(shId)&&!curBill){openBillPick();return toast('Pehle billing chunein')}
+ const v=cs.map((c,i)=>c.t==='calc'?0:c.t==='num'?(parseFloat($('sh-f'+i).value)||0):$('sh-f'+i).value.trim());
+ if(!v.some((x,i)=>cs[i].t!=='calc'&&x))return toast('Kuch to bharein');
+ (state.accounts[shId]||(state.accounts[shId]=[])).push(isBill(shId)?{id:uid('h_'),v,at:today(),b:curBill}:{id:uid('h_'),v,at:today()});
  cs.forEach((c,i)=>{if(c.t!=='calc')$('sh-f'+i).value=''});save();renderSheet();shScrollEnd();toast('Entry saved')}
 function addRateEntry(e){e.preventDefault();
  const name=$('sh-f0').value.trim();if(!name)return toast('Product ka naam bharein');
@@ -1050,6 +1062,27 @@ if(!name||isNaN(rate))return toast('Product aur Rate zaroori hain');
  save();closeModal('m-redit');renderSheet();toast('Updated')}
 function saveRf(e){e.preventDefault();state.rf.add=parseFloat($('rf-add').value)||3;state.rf.mp=parseFloat($('rf-mp').value)||20;save();closeModal('m-rf');if(shId&&fmtOf(shId)==='rate')renderSheet();toast('Formula saved')}
 
+function setBanH(){const b=document.querySelector('.pg:not(.hidden) .ban');if(b)document.documentElement.style.setProperty('--ban-h',b.offsetHeight+'px')}
+
+/* ---------- CLINIC ---------- */
+const isClinic=v=>v.fmt==='clinic'||/rehman|रहमान/i.test(v.name||'');
+const cv=()=>state.vendors.find(x=>x.id===activeV);
+function clinicPeriod(v){const t=today(),y=t.slice(0,4),m=t.slice(5,7),last=new Date(+y,+m,0).getDate();
+ return{from:v.from||(y+'-'+m+'-01'),to:v.to||(y+'-'+m+'-'+String(last).padStart(2,'0'))}}
+
+/* ===== NEW NET QTY LOGIC (v23) =====
+   Net Qty = base (Update se aayi hui qty) + Added − Minus − Last Remaining (jo abhi column me likha hai)
+   - Refresh : base=0, purani Added/Minus ginti se hat jaati hain (History log me rehti hain)
+   - Update  : Last Remaining column ki value -> base (Net Qty me), column khali ho jata hai
+   - Last Remaining column me likhi value Net Qty me se minus hoti hai */
+function clMigrate(v){
+ if(v.mg)return;
+ const P=clinicPeriod(v);
+ const mv=(v.moves||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
+ (v.products||[]).forEach(p=>{let last=0,rem=null;
+  mv.forEach(e=>{if(e.pid!==p.id)return;if(e.date<=P.to){if(e.last!=null)last=Number(e.last);if(e.rem!=null)rem=Number(e.rem)}});
+  p.base=last;p.lr=rem;p.lrOn=rem!=null});
+ (v.moves||[]).forEach(e=>{if(e.old===undefined&&!(e.date>=P.from&&e.date<=P.to))e.old=true});
  v.mg=1}
 function clinicCalc(v){clMigrate(v);const P=clinicPeriod(v),pct=v.pct==null?30:Number(v.pct);
  const rows=(v.products||[]).map(p=>{let add=0,mi=0;
@@ -1101,6 +1134,19 @@ function clUpdate(){const v=cv();if(!v)return;
  (v.products||[]).forEach(p=>{if(p.lr!=null&&p.lr!==''&&!isNaN(Number(p.lr))){p.base=rd2(Number(p.lr));p.lr=null;p.lrOn=false;n++}});
  save();renderClinic();toast(n+' products ka Last Remaining Net Qty me aa gaya')}
 
+/* ===== addClinic =====
+   - Last month's qty bharne par wo Net Qty ka base ban jata hai
+   - Qty remained bharne par wo Last Remaining column me aa jata hai (aur History me bhi) */
+function addClinic(e){
+ e.preventDefault();
+ try{
+  const v=cv();if(!v)return toast('Doctor select nahi hai, wapas jaakar dobara kholein');
+  clMigrate(v);
+  const name=$('cl-p').value.trim();if(!name)return toast('Product ka naam bharein');
+  const g=id=>{const n=parseFloat($(id).value);return isNaN(n)?null:n};
+  const mrp=g('cl-m'),add=g('cl-a'),mi=g('cl-n'),last=g('cl-l'),rem=g('cl-r');
+  if(!v.products)v.products=[];
+  if(!v.moves)v.moves=[];
   let p=v.products.find(x=>kv(x.name)===kv(name));
   if(!p){
    if(mrp==null)return toast('Naya product hai — MRP/tab bharein');
