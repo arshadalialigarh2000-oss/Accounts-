@@ -305,7 +305,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 
 <!-- SHEET (including Rate sheet) -->
 <div id="pg-sh" class="pg hidden">
- <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb hidden" id="sh-wbtn" onclick="openCw()" title="Column width">↔</button><button class="gb" onclick="shImg()" title="Image">📷</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
+ <div class="gh"><button class="gb" onclick="show('pg-home');renderHome()">←</button><b id="sh-title"></b><span id="sh-tot" class="mono" style="font-size:13px;font-weight:800;white-space:nowrap"></span><button class="gb" onclick="openImport('sheet')">📥</button><button class="gb hidden" id="sh-bbtn" onclick="openBillPick()" title="Billing badlein">🧾</button><button class="gb hidden" id="sh-wbtn" onclick="openCw()" title="Column width">↔</button><button class="gb" onclick="shImg()" title="Image">📷</button><button class="gb" onclick="openModal('m-rf')" title="Price formula">⚙</button></div>
  <div id="sh-pl" class="hidden"><button class="plbar" onclick="plToggle()"><span id="pl-t"></span><span id="pl-a">▼</span></button><div id="pl-body" class="stt hidden"></div></div>
  <!-- Rate sheet dashboard: row range + total amount -->
  <div id="sh-rg" class="hidden"><div class="rgb">
@@ -352,7 +352,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <button class="btn-p" style="width:100%;padding:12px">Save</button></form></div></div>
 
 <div id="m-accren" class="mb hidden"><div class="mc"><div class="mh"><h3>Account ka naam badlein</h3><button class="x" onclick="closeModal('m-accren')">✕</button></div>
-<form onsubmit="saveAccRen(event)"><div class="lf"><label>Naya naam</label><input id="ar-name" class="li" required/></div><div id="ar-catbox" class="hidden"><div class="lf"><label>Andar ka format</label><select id="ar-fmt" class="li"><option value="cash">Jama / Kharch (cashbook)</option><option value="udhaar">Udhaar sheet</option><option value="personal">Personal sheet</option><option value="rate">Rate sheet (GST + Price)</option><option value="sheet">Apne columns</option></select></div><div class="lf"><label>Category (icon)</label><select id="ar-cat" class="li"><option value="shop">🏪 Shop</option><option value="udhaar">💸 Udhaar Khata</option><option value="personal">👤 Personal</option><option value="bank">🏦 Bank</option><option value="ghar">🏠 Ghar</option><option value="other">📒 Other</option></select></div></div><button class="btn-p" style="width:100%;padding:12px">Save Name</button><button type="button" id="ar-del" class="btn-d hidden" style="width:100%;padding:12px;margin-top:8px" onclick="delAcc()">🗑 Account Delete karein</button></form></div></div>
+<form onsubmit="saveAccRen(event)"><div class="lf"><label>Naya naam</label><input id="ar-name" class="li" required/></div><div id="ar-catbox" class="hidden"><div class="lf"><label>Andar ka format</label><select id="ar-fmt" class="li"><option value="cash">Jama / Kharch (cashbook)</option><option value="udhaar">Udhaar sheet</option><option value="personal">Personal sheet</option><option value="rate">Rate sheet (GST + Price)</option><option value="sheet">Apne columns</option></select></div><div class="lf"><label>Category (icon)</label><select id="ar-cat" class="li"><option value="shop">🏪 Shop</option><option value="udhaar">💸 Udhaar Khata</option><option value="personal">👤 Personal</option><option value="bank">🏦 Bank</option><option value="ghar">🏠 Ghar</option><option value="other">📒 Other</option></select></div></div><div id="ar-bmbox" class="lf hidden"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="ar-bmc" style="width:auto"/> Billing account (har billing par party ka naam puche)</label></div><button class="btn-p" style="width:100%;padding:12px">Save Name</button><button type="button" id="ar-del" class="btn-d hidden" style="width:100%;padding:12px;margin-top:8px" onclick="delAcc()">🗑 Account Delete karein</button></form></div></div>
 
 <div id="m-acc" class="mb hidden"><div class="mc"><div class="mh"><h3>Naya Account</h3><button class="x" onclick="closeModal('m-acc')">✕</button></div>
 <form onsubmit="createAcc(event)">
@@ -360,6 +360,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div class="lf"><label>Category (icon)</label><select id="ac-cat" class="li"><option value="shop">🏪 Shop</option><option value="udhaar">💸 Udhaar Khata</option><option value="personal">👤 Personal</option><option value="bank">🏦 Bank</option><option value="ghar">🏠 Ghar</option><option value="other">📒 Other</option></select></div>
 <div class="lf"><label>Andar ka format</label><select id="ac-fmt" class="li" onchange="fmtChange()"><option value="cash">Jama / Kharch (cashbook)</option><option value="udhaar">Udhaar sheet</option><option value="personal">Personal sheet</option><option value="rate">Rate sheet — Products, Rate, GST, MRP, Qty (Net+Price auto)</option><option value="sheet">Apne columns khud banayein</option></select></div>
 <div id="ac-ds" class="lf hidden"><label>Apne columns (Date apne aap lagegi)</label><div id="ds-list"></div><button type="button" class="btn-d" style="margin-top:6px" onclick="dsAdd()">+ Column</button></div>
+<div id="ac-bm" class="lf hidden"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="ac-bmc" style="width:auto"/> Billing account (har nayi billing par party ka naam puche)</label></div>
 <button class="btn-p" style="width:100%;padding:12px">Account Banayein</button></form></div></div>
 
 <div id="m-vendor" class="mb hidden"><div class="mc"><div class="mh"><h3>Add New Doctor</h3><button class="x" onclick="closeModal('m-vendor')">✕</button></div>
@@ -407,6 +408,9 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div class="lf"><label>Date</label><input id="re-d" class="li" type="date"/></div>
 <button class="btn-p" style="width:100%;padding:12px">Update</button></form></div></div>
 
+<div id="m-bill" class="mb hidden"><div class="mc"><div class="mh"><h3>Kiski billing ho rahi hai?</h3><button class="x" onclick="billCancel()">✕</button></div>
+<form onsubmit="startBill(event)"><div class="lf"><label>Party / Customer ka naam</label><input id="bl-name" class="li" placeholder="Jaise: Adina Apartment" autocomplete="off"/></div><button class="btn-p" style="width:100%;padding:12px">+ Nayi Billing Shuru Karein</button></form>
+<div id="bl-old" class="hidden" style="margin-top:14px"><div class="note" style="margin-bottom:8px">Purani billing me aur add karna ho to usse chunein:</div><div class="rt" id="bl-list"></div></div></div></div>
 <div id="m-shg" class="mb hidden"><div class="mc"><div class="mh"><h3>Row Edit</h3><button class="x" onclick="closeModal('m-shg')">✕</button></div>
 <form onsubmit="saveShEdit(event)"><input type="hidden" id="sg-id"/><div id="sg-fields"></div><div class="lf"><label>Date</label><input id="sg-date" class="li" type="date"/></div><button class="btn-p" style="width:100%;padding:12px">Update</button></form></div></div>
 <div id="m-cw" class="mb hidden"><div class="mc"><div class="mh"><h3>↔ Column Width</h3><button class="x" onclick="closeModal('m-cw')">✕</button></div>
@@ -498,8 +502,8 @@ let penT=null,penDone=false;
 function penDown(e,k){e.stopPropagation();penDone=false;clearTimeout(penT);e.currentTarget.classList.add('hold');penT=setTimeout(()=>{penDone=true;penUp();if(navigator.vibrate)navigator.vibrate(30);openAccRen(k)},800)}
 function penUp(){clearTimeout(penT);document.querySelectorAll('.pen.hold').forEach(b=>b.classList.remove('hold'))}
 function penTap(e){e.stopPropagation();if(!penDone)toast('Naam badalne ke liye ✎ ko 1 second dabaye rakhein');penDone=false}
-function openAccRen(k){arKey=k;$('ar-name').value=accName(k);const c0=state.custom.find(a=>a.id===k);$('ar-catbox').classList.toggle('hidden',!c0);if(c0){$('ar-cat').value=c0.cat||'other';$('ar-fmt').value=fmtOf(k)}resetAccDel(true);openModal('m-accren');setTimeout(()=>{$('ar-name').focus();$('ar-name').select()},50)}
-function saveAccRen(e){e.preventDefault();const n=$('ar-name').value.trim();if(!n)return;const c=state.custom.find(a=>a.id===arKey);if(c){const nf=$('ar-fmt').value;if(nf==='sheet'&&!(c.cols&&c.cols.length))return toast('Apne columns sirf naya account banate waqt ban sakte hain');c.name=n;c.cat=$('ar-cat').value;c.fmt=nf}else state.names[arKey]=n;save();closeModal('m-accren');renderHome();toast('Naam badal gaya: '+n)}
+function openAccRen(k){arKey=k;$('ar-name').value=accName(k);const c0=state.custom.find(a=>a.id===k);$('ar-catbox').classList.toggle('hidden',!c0);if(c0){$('ar-cat').value=c0.cat||'other';$('ar-fmt').value=fmtOf(k)}$('ar-bmbox').classList.toggle('hidden',!(c0&&fmtOf(k)==='sheet'));if(c0)$('ar-bmc').checked=isBill(k);resetAccDel(true);openModal('m-accren');setTimeout(()=>{$('ar-name').focus();$('ar-name').select()},50)}
+function saveAccRen(e){e.preventDefault();const n=$('ar-name').value.trim();if(!n)return;const c=state.custom.find(a=>a.id===arKey);if(c){const nf=$('ar-fmt').value;if(nf==='sheet'&&!(c.cols&&c.cols.length))return toast('Apne columns sirf naya account banate waqt ban sakte hain');c.name=n;c.cat=$('ar-cat').value;c.fmt=nf;if(nf==='sheet')c.bm=$('ar-bmc').checked}else state.names[arKey]=n;save();closeModal('m-accren');renderHome();toast('Naam badal gaya: '+n)}
 let accDelT=null,accDelStep=0,accDelAt=0;
 function resetAccDel(show){clearTimeout(accDelT);accDelStep=0;const b=$('ar-del');b.classList.toggle('hidden',!show);b.textContent='🗑 Account Delete karein';b.style.background='#fee2e2';b.style.color='#b91c1c'}
 function delAcc(){const c=state.custom.find(a=>a.id===arKey),bi=!c&&DEF_NAMES[arKey];if(!c&&!bi)return;const b=$('ar-del');if(Date.now()-accDelAt<700)return;accDelAt=Date.now();clearTimeout(accDelT);
@@ -521,7 +525,7 @@ function createAcc(e){e.preventDefault();const name=$('ac-name').value.trim();if
    if(!okA||!okB){bad=bad||x.n;return x}
    x.f={a:mp[f.a],op:f.op||'*',b:f.b==='k'?'k':mp[f.b]};if(f.b==='k')x.f.k=Number(f.k)}return x});
   if(bad)return toast('"'+bad+'" ka formula poora karein');if(!cols.length)return toast('Kam se kam ek column ka naam likhein')}
- state.custom.push(cols?{id,name,cat,fmt,cols}:{id,name,cat,fmt});state.accounts[id]=[];
+ {const ob=cols?{id,name,cat,fmt,cols}:{id,name,cat,fmt};if(fmt==='sheet'&&$('ac-bmc').checked)ob.bm=true;state.custom.push(ob);$('ac-bmc').checked=false}state.accounts[id]=[];
  save();closeModal('m-acc');$('ac-name').value='';$('ac-fmt').value='cash';dsCols=[{n:'',t:'text'}];fmtChange();renderHome();toast(name+' account ban gaya!')}
 function cashBal(k){return (state.accounts[k]||[]).reduce((s,e)=>s+(e.type==='in'?1:-1)*Number(e.amount||0),0)}
 function renderHome(){
@@ -837,7 +841,7 @@ function renderUd(){
  if(q){const mk=Object.keys(udNm).filter(k=>k.includes(q));list=rows.filter(r=>mk.includes(r.k));
   if(mk.length===1){const k=mk[0];let sa=0,sp=0;list.forEach(r=>{sa+=Number(r.amount||0);sp+=Number(r.paid||0)});
    info=`${udNm[k]} • ${list.length} entries • Baaki ₹${fn(run[k])}`;
-   tr=`<tr class="tr2"><td class="sv">Kul</td><td>${rd2(sa)}</td><td></td><td>${rd2(sp)}</td><td class="${run[k]<0?'neg':''}">${run[k]}</td><td></td><td></td></tr>`}
+   tr=`<tr class="tr2"><td class="sv">Total</td><td>${rd2(sa)}</td><td></td><td>${rd2(sp)}</td><td class="${run[k]<0?'neg':''}">${run[k]}</td><td></td><td></td></tr>`}
   else info=`${mk.length} naam • ${list.length} entries`}
  $('ud-info').textContent=info;
  $('ud-body').innerHTML=(list.map(udRow).join('')||`<tr><td colspan="7" style="padding:18px;color:#64748b">${q?'Is naam ki koi entry nahi mili':'Abhi koi entry nahi.'}</td></tr>`)+tr}
@@ -865,7 +869,11 @@ const fmtOf=k=>{if(k==='personal')return'personal';const a=cAcc(k);if(!a)return'
 const isUd=k=>fmtOf(k)==='udhaar';
 const isSheet=k=>{const f=fmtOf(k);return f==='personal'||f==='sheet'||f==='rate'};
 const colsOf=k=>{const f=fmtOf(k);return f==='personal'?PERS_COLS:f==='rate'?RATE_COLS:((cAcc(k)||{}).cols||[])};
-const shRows=k=>{const r=(state.accounts[k]||[]).filter(e=>Array.isArray(e.v));return r};
+let curBill=null;
+const shRowsAll=k=>(state.accounts[k]||[]).filter(e=>Array.isArray(e.v));
+const isBill=k=>{const a=cAcc(k);return !!a&&fmtOf(k)==='sheet'&&(a.bm===undefined?/bill|बिल/i.test(a.name||''):!!a.bm)};
+const billsOf=k=>{const a=cAcc(k);return a?(a.bills||(a.bills=[])):[]};
+const shRows=k=>{const r=shRowsAll(k);return (k===shId&&isBill(k))?r.filter(e=>curBill&&e.b===curBill):r};
 
 function calcNetPrice(rate,gst,extra,mp){
  const g=gst==null||gst===''?5:Number(gst);
@@ -909,16 +917,18 @@ function rgFill(){
  $('rg-to').value=r.to||'';
  $('rg-to').placeholder=String(shRows(shId).length||'last')}
 
-function accInfo(k){const f=fmtOf(k);
+function finalIdx(cs){let i=-1;cs.forEach((c,j)=>{if(c.t==='calc')i=j});if(i<0)i=cs.findIndex(c=>c.t==='num');return i}
+function accInfo(k,live){const f=fmtOf(k);
  if(f==='udhaar')return{l:'Total Baaki',v:inr(udTotal(k))};
  if(f==='rate')return{l:'Items',v:String(plItems(k).length)};
- if(f==='personal'||f==='sheet'){const cs=colsOf(k),R=shRows(k),ni=cs.map((c,i)=>c.t!=='text'?i:-1).filter(i=>i>=0),sum=i=>R.reduce((s,e)=>s+Number(shVals(cs,e.v)[i]||0),0);
+ if(isBill(k)&&!live)return{l:'Bills',v:String(billsOf(k).length)};
+ if(f==='personal'||f==='sheet'){const cs=colsOf(k),R=shRows(k),sum=i=>R.reduce((s,e)=>s+Number(shVals(cs,e.v)[i]||0),0);
   if(f==='personal')return{l:'Total Baaki',v:inr(rd2(sum(1)-sum(3)))};
-  if(ni.length)return{l:cs[ni[0]].n,v:inr(rd2(sum(ni[0])))};
+  const fi=finalIdx(cs);if(fi>=0)return{l:cs[fi].n,v:inr(rd2(sum(fi)))};
   return{l:'Entries',v:String(R.length)}}
  return{l:'Balance',v:inr(Math.round(cashBal(k)*100)/100)}}
 
-function fmtChange(){const v=$('ac-fmt').value==='sheet';$('ac-ds').classList.toggle('hidden',!v);if(v)renderDs()}
+function fmtChange(){const v=$('ac-fmt').value==='sheet';$('ac-ds').classList.toggle('hidden',!v);$('ac-bm').classList.toggle('hidden',!v);if(v)renderDs()}
 const FOPS=[['*','× Multiply (into)'],['+','+ Jodna (plus)'],['-','− Ghatana (minus)'],['/','÷ Divide (bhaag)'],['pct','% — A ka B percent'],['addpct','A + B% (percent badhana, jaise GST)'],['subpct','A − B% (percent ghatana, jaise discount)']];
 function dsNumOpts(i,sel){return dsCols.slice(0,i).map((x,j)=>x.t==='text'?'':`<option value="${j}"${sel===j?' selected':''}>${j+1}. ${esc(x.n||('Column '+(j+1)))}</option>`).join('')}
 function dsT(i,v){dsCols[i].t=v;if(v==='calc'&&!dsCols[i].f)dsCols[i].f={a:'',op:'*',b:'',k:''};renderDs()}
@@ -959,7 +969,19 @@ function cwSet(j,v){let n=parseInt(v,10);if(isNaN(n))n=cwTmp[j];n=Math.min(600,M
 function cwStep(j,d){cwSet(j,(parseInt($('cw-'+j).value,10)||cwTmp[j])+d)}
 function cwSave(){const a=cAcc(shId);if(!a)return;a.cw=cwTmp.map((x,j)=>{const n=parseInt($('cw-'+j).value,10);return isNaN(n)?x:Math.min(600,Math.max(40,n))});save();closeModal('m-cw');renderSheet();toast('Column width save ho gayi')}
 function cwDefault(){const a=cAcc(shId);if(!a)return;delete a.cw;save();closeModal('m-cw');renderSheet();toast('Default width wapas aa gayi')}
-function openSheet(k){shId=k;cashKey=k;$('sh-q').value='';plOpen=false;const cs=colsOf(k);
+/* ---- Billing accounts: har billing ek party ke naam se alag ---- */
+function billMigrate(k){const R=shRowsAll(k).filter(e=>!e.b);if(!R.length)return;const id=uid('b_');billsOf(k).push({id,name:'Previous Billing',at:R[0].at||today()});R.forEach(e=>e.b=id);save()}
+function billName(){const b=billsOf(shId).find(x=>x.id===curBill);return b?b.name:''}
+function billTot(b){const cs=colsOf(shId),fi=finalIdx(cs);if(fi<0)return '';let t=0;shRowsAll(shId).filter(e=>e.b===b.id).forEach(e=>{t+=Number(shVals(cs,e.v)[fi]||0)});return inr(rd2(t))}
+function renderBillList(){const bs=billsOf(shId).slice().reverse();
+ $('bl-list').innerHTML=bs.map(b=>`<div class="rr" onclick="pickBill('${b.id}')" style="cursor:pointer"><div style="min-width:0"><b style="font-size:14px">${esc(b.name)}</b><br><small style="color:#64748b">${fmtShort(b.at)} • ${billTot(b)}</small></div><span class="ml">Kholein</span></div>`).join('');
+ $('bl-old').classList.toggle('hidden',!bs.length)}
+function openBillPick(){if(!shId||!isBill(shId))return;$('bl-name').value='';renderBillList();openModal('m-bill');setTimeout(()=>$('bl-name').focus(),80)}
+function startBill(e){e.preventDefault();const n=$('bl-name').value.trim();if(!n)return toast('Party ka naam likhein');
+ const id=uid('b_');billsOf(shId).push({id,name:n,at:today()});curBill=id;save();closeModal('m-bill');renderSheet();toast(n+' ki nayi billing shuru')}
+function pickBill(id){curBill=id;closeModal('m-bill');renderSheet();shScrollEnd()}
+function billCancel(){closeModal('m-bill');if(!curBill){show('pg-home');renderHome()}}
+function openSheet(k){shId=k;cashKey=k;curBill=null;if(isBill(k))billMigrate(k);$('sh-q').value='';plOpen=false;const cs=colsOf(k);
  if(fmtOf(k)==='rate'){
   $('sh-form').innerHTML=RATE_FORM;
   $('sh-form').style.gridTemplateColumns='repeat(4,1fr)';
@@ -967,10 +989,10 @@ function openSheet(k){shId=k;cashKey=k;$('sh-q').value='';plOpen=false;const cs=
   $('sh-form').innerHTML=cs.map((c,i)=>c.t==='calc'?'':`<input id="sh-f${i}" class="ai" ${c.t==='num'?'type="number" step="0.01"':'type="text"'} placeholder="${esc(c.n)}${c.t==='num'?' ₹':''}" autocomplete="off" style="grid-column:span 3"${i===0&&c.t==='text'?' list="sh-nl"':''}/>`).join('')+'<button class="adb" style="grid-column:span 6;padding:8px">Add</button>';
   $('sh-form').style.gridTemplateColumns='repeat(6,1fr)';
  }
- show('pg-sh');renderSheet();shScrollEnd()}
+ show('pg-sh');renderSheet();shScrollEnd();if(isBill(k))openBillPick()}
 
 function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
- $('sh-title').textContent=accName(k);$('sh-tot').textContent=accInfo(k).v;
+ $('sh-title').textContent=isBill(k)?(billName()||accName(k)):accName(k);$('sh-tot').textContent=accInfo(k,1).v;$('sh-bbtn').classList.toggle('hidden',!isBill(k));
  const all=shRows(k),q=kv($('sh-q').value);
  const rows=q?all.filter(e=>cs.some((c,i)=>c.t==='text'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
  const tbl=$('sh-st').querySelector('table'),isR=fmtOf(k)==='rate';$('pg-sh').classList.toggle('rate',isR);
@@ -1005,14 +1027,15 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
  }else{
   const VV=new Map(rows.map(e=>[e,shVals(cs,e.v)]));
   const sums=cs.map((c,i)=>c.t==='text'?'':rd2(rows.reduce((s,e)=>s+Number(VV.get(e)[i]||0),0)));
-  $('sh-body').innerHTML=(rows.map((e,i)=>{const vv=VV.get(e);return `<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='text'?'sv':''}">${c.t==='text'?esc(vv[j]):(vv[j]||'')}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra ed" onclick="openShEdit('${e.id}')">✎</button><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`}).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Kul</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
+  $('sh-body').innerHTML=(rows.map((e,i)=>{const vv=VV.get(e);return `<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='text'?'sv':''}">${c.t==='text'?esc(vv[j]):(vv[j]||'')}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra ed" onclick="openShEdit('${e.id}')">✎</button><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`}).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Total</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
  }
 }
 
 function addSheet(e){e.preventDefault();if(fmtOf(shId)==='rate')return addRateEntry(e);const cs=colsOf(shId);
+ if(isBill(shId)&&!curBill){openBillPick();return toast('Pehle billing chunein')}
  const v=cs.map((c,i)=>c.t==='calc'?0:c.t==='num'?(parseFloat($('sh-f'+i).value)||0):$('sh-f'+i).value.trim());
  if(!v.some((x,i)=>cs[i].t!=='calc'&&x))return toast('Kuch to bharein');
- (state.accounts[shId]||(state.accounts[shId]=[])).push({id:uid('h_'),v,at:today()});
+ (state.accounts[shId]||(state.accounts[shId]=[])).push(isBill(shId)?{id:uid('h_'),v,at:today(),b:curBill}:{id:uid('h_'),v,at:today()});
  cs.forEach((c,i)=>{if(c.t!=='calc')$('sh-f'+i).value=''});save();renderSheet();shScrollEnd();toast('Entry saved')}
 function addRateEntry(e){e.preventDefault();
  const name=$('sh-f0').value.trim();if(!name)return toast('Product ka naam bharein');
@@ -1288,21 +1311,21 @@ async function imgTable(o){
  }
  toast(blobs.length+' image gallery me save ho gayi');
 }
-function shImg(){const k=shId,cs=colsOf(k);if(!cs.length)return;const isR=fmtOf(k)==='rate',info=accInfo(k);
+function shImg(){const k=shId,cs=colsOf(k);if(!cs.length)return;const isR=fmtOf(k)==='rate',info=accInfo(k,1);
  const all=shRows(k),q=kv($('sh-q').value);
  const rows=q?all.filter(e=>cs.some((c,i)=>c.t==='text'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
  if(!rows.length)return toast('Image ke liye koi entry nahi hai');
- const o={name:accName(k),label:info.l,total:info.v};
+ const o={name:isBill(k)?(billName()||accName(k)):accName(k),label:info.l==='Total Baaki'?'Total Due':info.l,total:info.v};
  if(isR){
   let sna=0;
   o.heads=['Products','Net rate','Price','MRP','Rate','GST %','Qty','Net Amount'];o.al=['l','c','c','c','c','c','c','c'];o.wt=[3,1.5,1.5,1.4,1.3,1.2,1.2,1.8];
   o.rows=rows.map(e=>{const rate=Number(e.v[4]||0),gst=e.v[5]==null||e.v[5]===''?5:Number(e.v[5]),r=calcNetPrice(rate,gst,state.rf.add,state.rf.mp),na=rateNetAmt(e);sna+=na;return[e.v[0],r.net,r.price,e.v[3]||'',rate||'',gst,e.v[6]||'',na]});
-  o.foot=['Kul','','','','','','',rd2(sna)];
+  o.foot=['Total','','','','','','',rd2(sna)];
  }else{
   const VV=rows.map(e=>shVals(cs,e.v));
   o.heads=cs.map(c=>c.n);o.al=cs.map(c=>c.t==='text'?'l':'c');o.wt=cs.map(c=>c.t==='text'?3:1.5);
   o.rows=VV.map(vv=>cs.map((c,j)=>c.t==='text'?(vv[j]==null?'':vv[j]):(vv[j]||'')));
-  o.foot=cs.map((c,i)=>i===0?'Kul':(c.t==='text'?'':rd2(VV.reduce((s,vv)=>s+Number(vv[i]||0),0))));
+  o.foot=cs.map((c,i)=>i===0?'Total':(c.t==='text'?'':rd2(VV.reduce((s,vv)=>s+Number(vv[i]||0),0))));
  }
  imgTable(o)}
 function udImg(){const a=state.custom.find(x=>x.id===udId);if(!a)return;const{rows,run}=udCalc(udId),q=kv($('ud-q').value);
@@ -1311,12 +1334,12 @@ function udImg(){const a=state.custom.find(x=>x.id===udId);if(!a)return;const{ro
  else Object.values(run).forEach(v=>net+=v);
  net=rd2(net);if(!list.length)return toast('Image ke liye koi entry nahi hai');
  let sa=0,sp=0;list.forEach(r=>{sa+=Number(r.amount||0);sp+=Number(r.paid||0)});
- imgTable({name:a.name,label:'Total Baaki',total:'₹'+fn(net),heads:['Name','Amount','Description','Paid','Net amount'],al:['l','c','l','c','c'],wt:[3,1.5,3,1.5,1.7],rows:list.map(r=>[r.name,r.amount||'',r.desc||'',r.paid||'',r.net]),foot:['Kul',rd2(sa),'',rd2(sp),net]})}
+ imgTable({name:a.name,label:'Total Due',total:'₹'+fn(net),heads:['Name','Amount','Description','Paid','Net amount'],al:['l','c','l','c','c'],wt:[3,1.5,3,1.5,1.7],rows:list.map(r=>[r.name,r.amount||'',r.desc||'',r.paid||'',r.net]),foot:['Total',rd2(sa),'',rd2(sp),net]})}
 function cashImg(){const k=cashKey;if(!k)return;const list=(state.accounts[k]||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
  if(!list.length)return toast('Image ke liye koi entry nahi hai');
  let run=0,si=0,so=0;const rows=list.map(e=>{const amt=Number(e.amount||0);run=rd2(run+(e.type==='in'?1:-1)*amt);if(e.type==='in')si+=amt;else so+=amt;return[e.particular,e.type==='in'?amt:'',e.type==='out'?amt:'',run]});
  const info=accInfo(k);
- imgTable({name:accName(k),label:info.l,total:info.v,heads:['Particular','Jama (+)','Kharch (−)','Balance'],al:['l','c','c','c'],wt:[3.2,1.5,1.5,1.6],rows,foot:['Kul',rd2(si),rd2(so),run]})}
+ imgTable({name:accName(k),label:info.l,total:info.v,heads:['Particular','Jama (+)','Kharch (−)','Balance'],al:['l','c','c','c'],wt:[3.2,1.5,1.5,1.6],rows,foot:['Total',rd2(si),rd2(so),run]})}
 
 /* ---------- IMPORT ---------- */
 function openImport(mode){impMode=mode;let help='';
