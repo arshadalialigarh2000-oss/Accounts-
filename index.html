@@ -1024,18 +1024,6 @@ function renderSheet(){const k=shId,cs=colsOf(k);if(!cs.length)return;
    return `<tr data-no="${no}" class="${i%2?'':'o'}"><td class="sv"><span class="rno">${no}</span>${esc(e.v[0])}</td><td>${net}</td><td>${price}</td><td>${e.v[3]||''}</td><td>${rate||''}</td><td>${gst}</td><td>${e.v[6]||''}</td><td class="sd">${fmtShort(e.at)}</td><td class="nam mono">${na}</td><td class="sd"><button class="ra" onclick="openRedit('${e.id}')">✎</button> <button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`
   }).join('')||`<tr><td colspan="10" style="padding:18px;color:#64748b">Abhi koi entry nahi. Neeche se Product + Rate + (GST optional) + MRP + Qty add karein.</td></tr>`);
   rgFill();rgUpdate();
- }else{
-  const VV=new Map(rows.map(e=>[e,shVals(cs,e.v)]));
-  const sums=cs.map((c,i)=>c.t==='text'?'':rd2(rows.reduce((s,e)=>s+Number(VV.get(e)[i]||0),0)));
-  $('sh-body').innerHTML=(rows.map((e,i)=>{const vv=VV.get(e);return `<tr class="${i%2?'':'o'}">`+cs.map((c,j)=>`<td class="${c.t==='text'?'sv':''}">${c.t==='text'?esc(vv[j]):(vv[j]||'')}</td>`).join('')+`<td class="sd">${fmtShort(e.at)}</td><td class="sd"><button class="ra ed" onclick="openShEdit('${e.id}')">✎</button><button class="ra" onclick="delSheet('${e.id}')">${pendDel===e.id?'OK?':'✕'}</button></td></tr>`}).join('')||`<tr><td colspan="${cs.length+2}" style="padding:18px;color:#64748b">Abhi koi entry nahi.</td></tr>`)+(rows.length?'<tr class="tr2">'+cs.map((c,i)=>i===0?'<td class="sv">Total</td>':`<td>${sums[i]}</td>`).join('')+'<td></td><td></td></tr>':'');
- }
-}
-
-function addSheet(e){e.preventDefault();if(fmtOf(shId)==='rate')return addRateEntry(e);const cs=colsOf(shId);
- if(isBill(shId)&&!curBill){openBillPick();return toast('Pehle billing chunein')}
- const v=cs.map((c,i)=>c.t==='calc'?0:c.t==='num'?(parseFloat($('sh-f'+i).value)||0):$('sh-f'+i).value.trim());
- if(!v.some((x,i)=>cs[i].t!=='calc'&&x))return toast('Kuch to bharein');
- (state.accounts[shId]||(state.accounts[shId]=[])).push(isBill(shId)?{id:uid('h_'),v,at:today(),b:curBill}:{id:uid('h_'),v,at:today()});
  cs.forEach((c,i)=>{if(c.t!=='calc')$('sh-f'+i).value=''});save();renderSheet();shScrollEnd();toast('Entry saved')}
 function addRateEntry(e){e.preventDefault();
  const name=$('sh-f0').value.trim();if(!name)return toast('Product ka naam bharein');
@@ -1062,27 +1050,6 @@ if(!name||isNaN(rate))return toast('Product aur Rate zaroori hain');
  save();closeModal('m-redit');renderSheet();toast('Updated')}
 function saveRf(e){e.preventDefault();state.rf.add=parseFloat($('rf-add').value)||3;state.rf.mp=parseFloat($('rf-mp').value)||20;save();closeModal('m-rf');if(shId&&fmtOf(shId)==='rate')renderSheet();toast('Formula saved')}
 
-function setBanH(){const b=document.querySelector('.pg:not(.hidden) .ban');if(b)document.documentElement.style.setProperty('--ban-h',b.offsetHeight+'px')}
-
-/* ---------- CLINIC ---------- */
-const isClinic=v=>v.fmt==='clinic'||/rehman|रहमान/i.test(v.name||'');
-const cv=()=>state.vendors.find(x=>x.id===activeV);
-function clinicPeriod(v){const t=today(),y=t.slice(0,4),m=t.slice(5,7),last=new Date(+y,+m,0).getDate();
- return{from:v.from||(y+'-'+m+'-01'),to:v.to||(y+'-'+m+'-'+String(last).padStart(2,'0'))}}
-
-/* ===== NEW NET QTY LOGIC (v23) =====
-   Net Qty = base (Update se aayi hui qty) + Added − Minus − Last Remaining (jo abhi column me likha hai)
-   - Refresh : base=0, purani Added/Minus ginti se hat jaati hain (History log me rehti hain)
-   - Update  : Last Remaining column ki value -> base (Net Qty me), column khali ho jata hai
-   - Last Remaining column me likhi value Net Qty me se minus hoti hai */
-function clMigrate(v){
- if(v.mg)return;
- const P=clinicPeriod(v);
- const mv=(v.moves||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
- (v.products||[]).forEach(p=>{let last=0,rem=null;
-  mv.forEach(e=>{if(e.pid!==p.id)return;if(e.date<=P.to){if(e.last!=null)last=Number(e.last);if(e.rem!=null)rem=Number(e.rem)}});
-  p.base=last;p.lr=rem;p.lrOn=rem!=null});
- (v.moves||[]).forEach(e=>{if(e.old===undefined&&!(e.date>=P.from&&e.date<=P.to))e.old=true});
  v.mg=1}
 function clinicCalc(v){clMigrate(v);const P=clinicPeriod(v),pct=v.pct==null?30:Number(v.pct);
  const rows=(v.products||[]).map(p=>{let add=0,mi=0;
@@ -1134,19 +1101,6 @@ function clUpdate(){const v=cv();if(!v)return;
  (v.products||[]).forEach(p=>{if(p.lr!=null&&p.lr!==''&&!isNaN(Number(p.lr))){p.base=rd2(Number(p.lr));p.lr=null;p.lrOn=false;n++}});
  save();renderClinic();toast(n+' products ka Last Remaining Net Qty me aa gaya')}
 
-/* ===== addClinic =====
-   - Last month's qty bharne par wo Net Qty ka base ban jata hai
-   - Qty remained bharne par wo Last Remaining column me aa jata hai (aur History me bhi) */
-function addClinic(e){
- e.preventDefault();
- try{
-  const v=cv();if(!v)return toast('Doctor select nahi hai, wapas jaakar dobara kholein');
-  clMigrate(v);
-  const name=$('cl-p').value.trim();if(!name)return toast('Product ka naam bharein');
-  const g=id=>{const n=parseFloat($(id).value);return isNaN(n)?null:n};
-  const mrp=g('cl-m'),add=g('cl-a'),mi=g('cl-n'),last=g('cl-l'),rem=g('cl-r');
-  if(!v.products)v.products=[];
-  if(!v.moves)v.moves=[];
   let p=v.products.find(x=>kv(x.name)===kv(name));
   if(!p){
    if(mrp==null)return toast('Naya product hai — MRP/tab bharein');
@@ -1264,7 +1218,7 @@ async function imgTable(o){
  const wrap=(t,max,maxL)=>{mc.font=fnt;const ws=String(t==null?'':t).split(/\s+/),out=[];let cur='';ws.forEach(w=>{const tr=cur?cur+' '+w:w;if(mc.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr});if(cur)out.push(cur);if(!out.length)out.push('');const r=out.slice(0,maxL).map(l=>clip(l,max));if(out.length>maxL)r[maxL-1]=clip(out[maxL-1]+'…',max);return r};
  const hl=o.heads.map((h,i)=>wrap(h,cw[i]-12,3)),HDR=Math.max(70,Math.max(...hl.map(l=>l.length))*lh+22);
  const cells=o.rows.map(r=>r.map((v,i)=>o.al[i]==='l'?wrap(v,cw[i]-16,3):[clip(v,cw[i]-8)]));
- const rh=cells.map(cs=>Math.max(56,Math.max(...cs.map(x=>x.length))*lh+20)),FH=o.foot?64:0;
+ const rh=cells.map(cs=>Math.max(56,Math.max(...cs.map(x=>x.length))*lh+20)),FH=o.foot?84:0;
  const BASE=BAN+HDR+10,pages=[];let cur=[],h=BASE;
  rh.forEach((x,i)=>{if(h+x>MAXH&&cur.length){pages.push(cur);cur=[];h=BASE}cur.push(i);h+=x});pages.push(cur);
  const cx=[X0];cw.forEach((w,i)=>cx.push(cx[i]+w));
@@ -1275,29 +1229,32 @@ async function imgTable(o){
  for(let p=0;p<pages.length;p++){
   const idx=pages[p],last=p===pages.length-1;let H=BASE+20;idx.forEach(i=>H+=rh[i]);if(last)H+=FH;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.fillStyle='#f8fafc';c.fillRect(0,0,W,H);
   const bw=W-40,lw=Math.round(bw*7/12);
-  let g=c.createLinearGradient(0,10,0,BAN-10);g.addColorStop(0,'#2563eb');g.addColorStop(1,'#1e3a8a');
-  c.fillStyle=g;rr(c,20,10,bw,BAN-20,24);c.fill();
+  let g=c.createLinearGradient(20,10,20+bw,BAN-10);g.addColorStop(0,'#020617');g.addColorStop(1,'#1f2937');
+  c.fillStyle=g;rr(c,20,10,bw,BAN-20,34);c.fill();
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
-  fit(c,o.name,lw-30,46);c.fillText(o.name,20+lw/2,BAN/2-22);
-  c.font='800 34px sans-serif';c.fillText(o.label||'',20+lw/2,BAN/2+28);
-  const bx=20+lw+10,bwid=bw-lw-20;
-  g=c.createLinearGradient(0,25,0,BAN-25);g.addColorStop(0,'#fde68a');g.addColorStop(1,'#f59e0b');
-  c.fillStyle=g;rr(c,bx,25,bwid,BAN-50,18);c.fill();
-  c.fillStyle='#1e293b';fit(c,o.total,bwid-20,72);c.fillText(o.total,bx+bwid/2,BAN/2);
+  fit(c,o.name,lw-40,54);c.fillText(o.name,20+lw/2,BAN/2-18);
+  c.fillStyle='#94a3b8';c.font='800 28px sans-serif';c.fillText(String(o.label||'').toUpperCase(),20+lw/2,BAN/2+34);
+  const bx=20+lw+14,bwid=bw-lw-28,by=28,bh=BAN-56;
+  g=c.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,'#1e293b');g.addColorStop(1,'#020617');
+  c.fillStyle=g;rr(c,bx,by,bwid,bh,22);c.fill();c.strokeStyle='#facc15';c.lineWidth=5;rr(c,bx,by,bwid,bh,22);c.stroke();
+  c.fillStyle='#facc15';fit(c,o.total,bwid-30,72);c.fillText(o.total,bx+bwid/2,by+bh/2);
   let y=BAN+10;c.fillStyle='#1e3a8a';c.fillRect(X0,y,TW,HDR);
   c.fillStyle='#fff';c.font='800 '+(fs+1)+'px sans-serif';c.textAlign='center';
   hl.forEach((L,i)=>{L.forEach((l,k)=>c.fillText(l,cx[i]+cw[i]/2,y+HDR/2+(k-(L.length-1)/2)*lh));if(i){c.strokeStyle='#334e9b';c.lineWidth=2;c.beginPath();c.moveTo(cx[i],y);c.lineTo(cx[i],y+HDR);c.stroke()}});
   y+=HDR;
-  idx.forEach((ri,vi)=>{const hh=rh[ri];c.fillStyle=vi%2?'#fff':'#e8f0fe';c.fillRect(X0,y,TW,hh);
-   cells[ri].forEach((L,i)=>{c.strokeStyle='#7c8b9e';c.lineWidth=1.5;c.strokeRect(cx[i],y,cw[i],hh);c.fillStyle='#000';c.font=fnt;
+  idx.forEach((ri,vi)=>{const hh=rh[ri];c.fillStyle=vi%2?'#f1f5f9':'#fff';c.fillRect(X0,y,TW,hh);
+   cells[ri].forEach((L,i)=>{c.strokeStyle='#cbd5e1';c.lineWidth=1.5;c.strokeRect(cx[i],y,cw[i],hh);c.fillStyle='#0f172a';c.font=fnt;
     if(o.al[i]==='l'){c.textAlign='left';L.forEach((l,k)=>c.fillText(l,cx[i]+8,y+hh/2+(k-(L.length-1)/2)*lh))}
     else{c.textAlign='center';c.fillText(L[0],cx[i]+cw[i]/2,y+hh/2)}});
    c.textAlign='center';y+=hh});
-  if(last&&o.foot){c.fillStyle='#1e3a8a';c.fillRect(X0,y,TW,FH);c.fillStyle='#fff';c.font='900 '+(fs+2)+'px sans-serif';
-   o.foot.forEach((t,i)=>{if(t===''||t==null)return;if(i===0){c.textAlign='left';c.fillText(clip(t,cw[0]-16),cx[0]+8,y+FH/2)}else{c.textAlign='center';c.fillText(String(t),cx[i]+cw[i]/2,y+FH/2)}});
+  if(last&&o.foot){c.fillStyle='#1e3a8a';c.fillRect(X0,y,TW,FH);c.fillStyle='#fff';c.font='900 '+(fs+6)+'px sans-serif';
+   o.foot.forEach((t,i)=>{if(i){c.strokeStyle='#334e9b';c.lineWidth=2;c.beginPath();c.moveTo(cx[i],y);c.lineTo(cx[i],y+FH);c.stroke()}
+    if(t===''||t==null)return;
+    if(i===0){c.textAlign='left';c.fillText(clip(t,cw[0]-16),cx[0]+10,y+FH/2)}else{c.textAlign='center';c.fillText(typeof t==='number'?inr(t):String(t),cx[i]+cw[i]/2,y+FH/2)}});
    c.textAlign='center';y+=FH}
+  c.strokeStyle='#1e3a8a';c.lineWidth=4;c.strokeRect(X0,BAN+10,TW,y-(BAN+10));
   if(pages.length>1){c.fillStyle='#64748b';c.font='700 20px sans-serif';c.textAlign='right';c.fillText((p+1)+' / '+pages.length,W-24,H-10)}
   blobs.push(await new Promise(res=>cv.toBlob(res,'image/jpeg',0.92)));
  }
@@ -1315,17 +1272,18 @@ function shImg(){const k=shId,cs=colsOf(k);if(!cs.length)return;const isR=fmtOf(
  const all=shRows(k),q=kv($('sh-q').value);
  const rows=q?all.filter(e=>cs.some((c,i)=>c.t==='text'&&kv(String(e.v[i]||'')).includes(q))||fmtShort(e.at).includes(q)):all;
  if(!rows.length)return toast('Image ke liye koi entry nahi hai');
- const o={name:isBill(k)?(billName()||accName(k)):accName(k),label:info.l==='Total Baaki'?'Total Due':info.l,total:info.v};
+ const o={name:isBill(k)?(billName()||accName(k)):accName(k),label:isBill(k)?'Bill Summary':(info.l==='Total Baaki'?'Total Due':info.l),total:info.v};
  if(isR){
   let sna=0;
   o.heads=['Products','Net rate','Price','MRP','Rate','GST %','Qty','Net Amount'];o.al=['l','c','c','c','c','c','c','c'];o.wt=[3,1.5,1.5,1.4,1.3,1.2,1.2,1.8];
   o.rows=rows.map(e=>{const rate=Number(e.v[4]||0),gst=e.v[5]==null||e.v[5]===''?5:Number(e.v[5]),r=calcNetPrice(rate,gst,state.rf.add,state.rf.mp),na=rateNetAmt(e);sna+=na;return[e.v[0],r.net,r.price,e.v[3]||'',rate||'',gst,e.v[6]||'',na]});
-  o.foot=['Total','','','','','','',rd2(sna)];
+  o.foot=['FINAL TOTAL','','','','','','',rd2(sna)];
  }else{
   const VV=rows.map(e=>shVals(cs,e.v));
   o.heads=cs.map(c=>c.n);o.al=cs.map(c=>c.t==='text'?'l':'c');o.wt=cs.map(c=>c.t==='text'?3:1.5);
   o.rows=VV.map(vv=>cs.map((c,j)=>c.t==='text'?(vv[j]==null?'':vv[j]):(vv[j]||'')));
-  o.foot=cs.map((c,i)=>i===0?'Total':(c.t==='text'?'':rd2(VV.reduce((s,vv)=>s+Number(vv[i]||0),0))));
+  const sm=i=>rd2(VV.reduce((s,vv)=>s+Number(vv[i]||0),0)),hasC=cs.some(c=>c.t==='calc'),fi=finalIdx(cs);
+  o.foot=(hasC&&fmtOf(k)!=='personal')?cs.map((c,i)=>i===0?'FINAL TOTAL':(i===fi?sm(i):'')):cs.map((c,i)=>i===0?'TOTAL':(c.t==='text'?'':sm(i)));
  }
  imgTable(o)}
 function udImg(){const a=state.custom.find(x=>x.id===udId);if(!a)return;const{rows,run}=udCalc(udId),q=kv($('ud-q').value);
@@ -1334,12 +1292,12 @@ function udImg(){const a=state.custom.find(x=>x.id===udId);if(!a)return;const{ro
  else Object.values(run).forEach(v=>net+=v);
  net=rd2(net);if(!list.length)return toast('Image ke liye koi entry nahi hai');
  let sa=0,sp=0;list.forEach(r=>{sa+=Number(r.amount||0);sp+=Number(r.paid||0)});
- imgTable({name:a.name,label:'Total Due',total:'₹'+fn(net),heads:['Name','Amount','Description','Paid','Net amount'],al:['l','c','l','c','c'],wt:[3,1.5,3,1.5,1.7],rows:list.map(r=>[r.name,r.amount||'',r.desc||'',r.paid||'',r.net]),foot:['Total',rd2(sa),'',rd2(sp),net]})}
+ imgTable({name:a.name,label:'Total Due',total:'₹'+fn(net),heads:['Name','Amount','Description','Paid','Net amount'],al:['l','c','l','c','c'],wt:[3,1.5,3,1.5,1.7],rows:list.map(r=>[r.name,r.amount||'',r.desc||'',r.paid||'',r.net]),foot:['TOTAL',rd2(sa),'',rd2(sp),net]})}
 function cashImg(){const k=cashKey;if(!k)return;const list=(state.accounts[k]||[]).map((e,i)=>({...e,_o:i})).sort((a,b)=>a.date===b.date?a._o-b._o:a.date.localeCompare(b.date));
  if(!list.length)return toast('Image ke liye koi entry nahi hai');
  let run=0,si=0,so=0;const rows=list.map(e=>{const amt=Number(e.amount||0);run=rd2(run+(e.type==='in'?1:-1)*amt);if(e.type==='in')si+=amt;else so+=amt;return[e.particular,e.type==='in'?amt:'',e.type==='out'?amt:'',run]});
  const info=accInfo(k);
- imgTable({name:accName(k),label:info.l,total:info.v,heads:['Particular','Jama (+)','Kharch (−)','Balance'],al:['l','c','c','c'],wt:[3.2,1.5,1.5,1.6],rows,foot:['Total',rd2(si),rd2(so),run]})}
+ imgTable({name:accName(k),label:info.l,total:info.v,heads:['Particular','Jama (+)','Kharch (−)','Balance'],al:['l','c','c','c'],wt:[3.2,1.5,1.5,1.6],rows,foot:['TOTAL',rd2(si),rd2(so),run]})}
 
 /* ---------- IMPORT ---------- */
 function openImport(mode){impMode=mode;let help='';
