@@ -1423,22 +1423,69 @@ renderHome();refreshItems();
 </script>
 <script>
 (function(){
-var blank=function(){return{p:'',q:0,r:0}};
+var blank=function(){return{p:'',q:0,r:0,m:0}};
 var D=null,PB=null,H={c:'',d:''};
 var U=function(){return state.ub||(state.ub={customers:[],bills:[],seq:0})};
-var sm=function(a){return rd2(a.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.r)||0)},0))};
-function calc(b){var p=b.pct==null?15:Number(b.pct)||0,s=sm(b.main),d=rd2(s*p/100),n=rd2(s-d),t=sm(b.dir),pv=Number(b.prev)||0;return{s:s,d:d,n:n,t:t,p:p,pv:pv,f:rd2(n+t+pv)}}
-var dl=function(d){if(!d)return'';var p=d.split('-');return p[2]+' '+MN[+p[1]-1]+' '+p[0]};
-function addCust(n){var u=U();if(!u.customers.some(function(c){return kv(c)===kv(n)}))u.customers.push(n)}
-function custNames(){var u=U(),m={};u.customers.concat(u.bills.map(function(b){return b.cust})).forEach(function(n){if(!m[kv(n)])m[kv(n)]=n});return Object.keys(m).map(function(k){return m[k]}).sort()}
-function dlist(){return '<datalist id="ub-cl">'+custNames().map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
 
-/* ---- inject UI ---- */
+var sm=function(a){
+return rd2(a.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.r)||0)},0));
+};
+
+var mm=function(a){
+return rd2(a.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.m==null?x.r:x.m)||0)},0));
+};
+
+function calc(b){
+var p=b.pct==null?15:Number(b.pct)||0;
+var s=mm(b.main);
+var d=rd2(s*p/100);
+var n=rd2(s-d);
+var ms=mm(b.dir);
+var mt=sm(b.dir);
+var md=rd2(ms-mt);
+var mp=ms?md/ms*100:0;
+var pv=Number(b.prev)||0;
+return{
+s:s,d:d,n:n,p:p,
+ms:ms,mt:mt,md:md,mp:mp,
+pv:pv,
+f:rd2(pv+n+mt)
+};
+}
+
+var dl=function(d){
+if(!d)return'';
+var p=d.split('-');
+return p[2]+' '+MN[+p[1]-1]+' '+p[0];
+};
+
+function addCust(n){
+var u=U();
+if(!u.customers.some(function(c){return kv(c)===kv(n)}))u.customers.push(n);
+}
+
+function custNames(){
+var u=U(),m={};
+u.customers.concat(u.bills.map(function(b){return b.cust})).forEach(function(n){
+if(!m[kv(n)])m[kv(n)]=n;
+});
+return Object.keys(m).map(function(k){return m[k]}).sort();
+}
+
+function dlist(){
+return '<datalist id="ub-cl">'+custNames().map(function(n){
+return '<option value="'+esc(n)+'">';
+}).join('')+'</datalist>';
+}
+
+/* ---- INJECT UI ---- */
+
 var st=document.createElement('style');
 st.textContent='@media print{body.ubp .app{display:none!important}body.ubp #ub-pw,body.ubp #ub-pw.hidden{display:block!important;position:static!important;background:#fff!important;padding:0!important}body.ubp #ub-pw .mc{max-height:none!important;overflow:visible!important;max-width:none!important;padding:0!important;border-radius:0!important}}#ub-pw{z-index:200}#ub-tm{z-index:210}';
 document.head.appendChild(st);
 
-$('h-custom').insertAdjacentHTML('afterend','<div class="big" onclick="ubOpen()"><div class="left"><div class="ic">🧾</div><div><h3>Update Billing</h3><small>15% discount + direct rate bills</small></div></div><div class="amt mono"><small>Bills</small><span id="h-ub">0</span></div></div>');
+$('h-custom').insertAdjacentHTML('afterend',
+'<div class="big" onclick="ubOpen()"><div class="left"><div class="ic">🧾</div><div><h3>Update Billing</h3><small>Flat Discount + Mega Discount</small></div></div><div class="amt mono"><small>Bills</small><span id="h-ub">0</span></div></div>');
 
 $('pg-l3').insertAdjacentHTML('beforebegin','<div id="pg-ub" class="pg hidden"></div>');
 
@@ -1451,10 +1498,11 @@ document.body.appendChild(pw);
 var tm=document.createElement('div');
 tm.id='ub-tm';
 tm.className='mb hidden';
-tm.innerHTML='<div class="mc"><div class="mh"><h3>Product type chunein</h3><button class="x" onclick="closeModal(\'ub-tm\')">✕</button></div><button class="btn-p" style="width:100%;padding:14px;margin-bottom:10px" onclick="ubAddType(\'main\')">A) Main Item (Discount lagega)<br><small>Product • Qty • MRP</small></button><button class="btn-d" style="width:100%;padding:14px" onclick="ubAddType(\'dir\')">B) Already Discounted Item (No Discount)<br><small>Product • Qty • Rate</small></button></div>';
+tm.innerHTML='<div class="mc"><div class="mh"><h3>Product type chunein</h3><button class="x" onclick="closeModal(\'ub-tm\')">✕</button></div><button class="btn-p" style="width:100%;padding:14px;margin-bottom:10px" onclick="ubAddType(\'main\')">A) Flat Discount Items<br><small>Product • Qty • MRP</small></button><button class="btn-d" style="width:100%;padding:14px" onclick="ubAddType(\'dir\')">B) Mega Discount Items<br><small>Product • Qty • MRP • Final Rate</small></button></div>';
 document.body.appendChild(tm);
 
-/* ---- views ---- */
+/* ---- VIEWS ---- */
+
 function ubV(v){
 var p=$('pg-ub');
 p.innerHTML=v==='sel'?vSel():v==='bill'?vBill():vHist();
@@ -1463,25 +1511,43 @@ if(v==='hist')ubHL();
 }
 
 function vSel(){
-return '<div class="gh"><button class="gb" onclick="show(\'pg-home\');renderHome()">←</button><b>Update Billing</b><button class="gb" onclick="ubHist()">📂</button></div><div class="body"><div class="note"><b>Whom do you want to bill?</b></div><div class="lf"><label>Customer ka naam (naya likhein ya purana chunein)</label><input id="ub-c" class="li" list="ub-cl" autocomplete="off" placeholder="Jaise: Adina Apartment"/></div><div class="lf"><label>Bill date</label><input id="ub-d" class="li" type="date" value="'+today()+'"/></div><button class="btn-p" style="padding:13px" onclick="ubCont()">Continue →</button><button class="btn-d" style="padding:12px" onclick="ubHist()">📂 Bill History</button><div class="chips" style="padding:0">'+custNames().map(function(n,i){return '<div class="chip" onclick="$(\'ub-c\').value=custNames_()['+i+']"><span>'+esc(n)+'</span></div>'}).join('')+'</div></div>'+dlist();
+return '<div class="gh"><button class="gb" onclick="show(\'pg-home\');renderHome()">←</button><b>Update Billing</b><button class="gb" onclick="ubHist()">📂</button></div><div class="body"><div class="note"><b>Whom do you want to bill?</b></div><div class="lf"><label>Customer ka naam</label><input id="ub-c" class="li" list="ub-cl" autocomplete="off" placeholder="Jaise: Adina Apartment"/></div><div class="lf"><label>Bill date</label><input id="ub-d" class="li" type="date" value="'+today()+'"/></div><button class="btn-p" style="padding:13px" onclick="ubCont()">Continue →</button><button class="btn-d" style="padding:12px" onclick="ubHist()">📂 Bill History</button><div class="chips" style="padding:0">'+custNames().map(function(n,i){
+return '<div class="chip" onclick="$(\'ub-c\').value=custNames_()['+i+']"><span>'+esc(n)+'</span></div>';
+}).join('')+'</div></div>'+dlist();
 }
 
 window.custNames_=custNames;
 
+/* ---- PRODUCT ROWS ---- */
+
 function rowsH(k){
-var l=k==='main'?'MRP':'Rate';
 return D[k].map(function(x,i){
-var a=function(f){return 'oninput="ubSet(\''+k+'\','+i+',\''+f+'\',this.value)" onchange="ubChg(\''+k+'\')"'};
-return '<tr><td style="padding:3px"><input class="li" style="padding:7px;min-width:110px" placeholder="Product" value="'+esc(x.p)+'" '+a('p')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:60px" type="number" step="any" inputmode="decimal" placeholder="Qty" value="'+(x.q||'')+'" '+a('q')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:74px" type="number" step="any" inputmode="decimal" placeholder="'+l+'" value="'+(x.r||'')+'" '+a('r')+'/></td><td class="mono" style="font-weight:800;text-align:right" id="ub-a-'+k+i+'">'+rd2((x.q||0)*(x.r||0))+'</td><td><button class="ra" onclick="ubDel(\''+k+'\','+i+')">✕</button></td></tr>';
+
+var isMega=k==='dir';
+
+var a=function(f){
+return 'oninput="ubSet(\''+k+'\','+i+',\''+f+'\',this.value)" onchange="ubChg(\''+k+'\')"';
+};
+
+var priceFields=isMega
+?'<td style="padding:3px"><input class="li mono" style="padding:7px;width:68px" type="number" step="any" inputmode="decimal" placeholder="MRP" value="'+(x.m||'')+'" '+a('m')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:68px" type="number" step="any" inputmode="decimal" placeholder="Rate" value="'+(x.r||'')+'" '+a('r')+'/></td>'
+:'<td style="padding:3px"><input class="li mono" style="padding:7px;width:74px" type="number" step="any" inputmode="decimal" placeholder="MRP" value="'+(x.r||'')+'" '+a('r')+'/></td>';
+
+var amount=rd2((x.q||0)*(x.r||0));
+
+return '<tr><td style="padding:3px"><input class="li" style="padding:7px;min-width:110px" placeholder="Product" value="'+esc(x.p)+'" '+a('p')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:55px" type="number" step="any" inputmode="decimal" placeholder="Qty" value="'+(x.q||'')+'" '+a('q')+'/></td>'+priceFields+'<td class="mono" style="font-weight:800;text-align:right" id="ub-a-'+k+i+'">'+amount+'</td><td><button class="ra" onclick="ubDel(\''+k+'\','+i+')">✕</button></td></tr>';
+
 }).join('');
 }
 
-function secH(k,t,l){
-return '<div class="sinfo" style="padding:0 2px;font-weight:800;color:#1e3a8a;margin-top:8px">'+t+'</div><div class="st" style="margin:6px 0"><div class="sc"><table><thead><tr><th>Product</th><th>Qty</th><th>'+l+'</th><th>Amount</th><th></th></tr></thead><tbody>'+rowsH(k)+'</tbody></table></div></div>';
+function secH(k,t){
+var mega=k==='dir';
+
+return '<div class="sinfo" style="padding:0 2px;font-weight:800;color:'+(mega?'#000':'#1e3a8a')+';margin-top:12px">'+t+'</div><div class="st" style="margin:6px 0"><div class="sc"><table><thead><tr><th>Product</th><th>Qty</th>'+(mega?'<th>MRP</th><th>Rate</th>':'<th>MRP</th>')+'<th>Amount</th><th></th></tr></thead><tbody>'+rowsH(k)+'</tbody></table></div></div>';
 }
 
 function secs(){
-return secH('main','MAIN ITEMS','MRP')+(D.dir.length?secH('dir','ADDITIONAL ITEMS','Rate'):'');
+return secH('main','FLAT '+(D.pct||0)+'% OFF ITEMS')+(D.dir.length?secH('dir','MEGA DISCOUNT ITEMS'):'');
 }
 
 function sr(l,id,x){
@@ -1489,154 +1555,343 @@ return '<div class="sumr" style="margin:0 0 6px;'+(x||'')+'"><div class="l" id="
 }
 
 /* ---- BILL ENTRY ---- */
+
 function vBill(){
-return '<div class="gh"><button class="gb" onclick="ubV(D_()?\'hist\':\'sel\')">←</button><b>'+esc(D.cust)+'</b><button class="gb" onclick="ubPrevDraft()" title="Preview">👁</button></div><div class="sinfo" style="margin-top:8px">'+dl(D.date)+(D.no?' • '+D.no:' • Nayi billing')+'</div><div class="body"><div class="lf"><label>Previous Amount ₹</label><input class="li mono" type="number" step="any" inputmode="decimal" placeholder="0" value="'+(D.prev||'')+'" oninput="ubP(\'prev\',this.value)"/></div><div class="lf"><label>Discount % (main items)</label><input class="li mono" type="number" step="any" inputmode="decimal" value="'+D.pct+'" oninput="ubP(\'pct\',this.value)"/></div><div id="ub-sec">'+secs()+'</div><button class="btn-d" style="padding:12px" onclick="openModal(\'ub-tm\')">+ Add Product</button>'+sr('Main Items Subtotal','ub-s')+sr('Main Items Discount','ub-d')+sr('Net Amount','ub-n')+sr('Additional Items Total','ub-t')+sr('Previous Amount','ub-pv')+'<div class="sumr" style="margin:0 0 6px;border-color:#1e3a8a"><div class="l" style="background:#1e3a8a;color:#fff">FINAL PAYABLE AMOUNT</div><div class="v mono" style="color:#1e3a8a;font-size:22px" id="ub-f"></div></div><div class="g2"><button class="btn-p" style="padding:13px;background:#10b981;color:#052e16" onclick="ubSave()">💾 Save Bill</button><button class="btn-d" style="padding:13px" onclick="ubPrevDraft()">👁 Preview / Image / PDF</button></div></div>';
+
+return '<div class="gh"><button class="gb" onclick="ubV(D_()?\'hist\':\'sel\')">←</button><b>'+esc(D.cust)+'</b><button class="gb" onclick="ubPrevDraft()">👁</button></div><div class="sinfo" style="margin-top:8px">'+dl(D.date)+(D.no?' • '+D.no:' • Nayi billing')+'</div><div class="body">'
+
++'<div class="lf"><label>Previous Amount ₹</label><input class="li mono" type="number" step="any" inputmode="decimal" placeholder="0" value="'+(D.prev||'')+'" oninput="ubP(\'prev\',this.value)"/></div>'
+
++'<div class="lf"><label>Flat Discount Percentage (%)</label><input class="li mono" type="number" min="0" max="100" step="any" inputmode="decimal" value="'+D.pct+'" oninput="ubP(\'pct\',this.value)"/></div>'
+
++'<div id="ub-sec">'+secs()+'</div>'
+
++'<button class="btn-d" style="padding:12px" onclick="openModal(\'ub-tm\')">+ Add Product</button>'
+
++'<div style="margin-top:15px;font-weight:800;color:#1e3a8a">FLAT DISCOUNT SUMMARY</div>'
+
++sr('Flat Items MRP Total','ub-s')
++sr('Flat Discount ('+(D.pct||0)+'%)','ub-d')
++sr('Flat Items Final Amount','ub-n')
+
++'<div style="margin-top:15px;font-weight:800;color:#000">MEGA DISCOUNT SUMMARY</div>'
+
++sr('Mega Items MRP Total','ub-ms')
++sr('Mega Discount (%)','ub-mp')
++sr('Mega Discount Amount','ub-md')
++sr('Mega Items Final Amount','ub-mt')
+
++'<div style="margin-top:15px;font-weight:800">FINAL CALCULATION</div>'
+
++sr('Previous Amount','ub-pv')
++sr('Flat Items Final Amount','ub-fn')
++sr('Mega Items Final Amount','ub-mfn')
+
++'<div class="sumr" style="margin:12px 0 6px;border-color:#1e3a8a"><div class="l" style="background:#1e3a8a;color:#fff">FINAL PAYABLE AMOUNT</div><div class="v mono" style="color:#1e3a8a;font-size:22px" id="ub-f"></div></div>'
+
++'<div class="g2"><button class="btn-p" style="padding:13px;background:#10b981;color:#052e16" onclick="ubSave()">💾 Save Bill</button><button class="btn-d" style="padding:13px" onclick="ubPrevDraft()">👁 Preview / Image / PDF</button></div></div>';
 }
 
 window.D_=function(){return D&&D.id};
 
+/* ---- LIVE CALCULATION ---- */
+
 function tot(){
-var c=calc(D),s=function(i,v){var e=$(i);if(e)e.textContent=v};
+
+var c=calc(D);
+var s=function(i,v){
+var e=$(i);
+if(e)e.textContent=v;
+};
+
 s('ub-s','₹'+fn(c.s));
 s('ub-d','−₹'+fn(c.d));
-s('ub-d-l','Discount ('+c.p+'%)');
-s('ub-pv','₹'+fn(c.pv));
-var g=$('ub-d');
-if(g)g.style.color='#059669';
+s('ub-d-l','Flat Discount ('+c.p+'%)');
 s('ub-n','₹'+fn(c.n));
-s('ub-t','₹'+fn(c.t));
+
+s('ub-ms','₹'+fn(c.ms));
+s('ub-mp',c.mp.toFixed(2)+'%');
+s('ub-md','−₹'+fn(c.md));
+s('ub-mt','₹'+fn(c.mt));
+
+s('ub-pv','₹'+fn(c.pv));
+s('ub-fn','₹'+fn(c.n));
+s('ub-mfn','₹'+fn(c.mt));
 s('ub-f','₹'+fn(c.f));
+
+['ub-d','ub-md'].forEach(function(id){
+var e=$(id);
+if(e)e.style.color='#059669';
+});
+}
+
+function refreshSection(){
+$('ub-sec').innerHTML=secs();
+tot();
 }
 
 /* ---- HISTORY ---- */
+
 function vHist(){
 return '<div class="gh"><button class="gb" onclick="ubV(\'sel\')">←</button><b>Bill History</b></div><div class="body"><div class="lf"><label>Customer search / select</label><input id="ub-hc" class="li" list="ub-cl" autocomplete="off" placeholder="Customer ka naam" value="'+esc(H.c)+'" oninput="ubHc(this.value)"/></div><div id="ub-hl"></div></div>'+dlist();
 }
 
 window.ubHL=function(){
+
 var q=kv(H.c),h='';
+
 if(!q)h='<div class="note">Pehle customer ka naam chunein ya search karein.</div>';
+
 else{
+
 var bs=U().bills.filter(function(b){return kv(b.cust).includes(q)}),ds=[];
-bs.forEach(function(b){if(ds.indexOf(b.date)<0)ds.push(b.date)});
+
+bs.forEach(function(b){
+if(ds.indexOf(b.date)<0)ds.push(b.date);
+});
+
 ds.sort().reverse();
+
 if(H.d&&ds.indexOf(H.d)<0)H.d='';
-var L=bs.filter(function(b){return!H.d||b.date===H.d}).sort(function(a,b){return a.date===b.date?(b.no>a.no?1:-1):(b.date>a.date?1:-1)});
-h='<div class="lf"><label>Date filter</label><select class="li" onchange="ubHd(this.value)"><option value="">Saari dates ('+bs.length+' bills)</option>'+ds.map(function(d){return '<option value="'+d+'"'+(H.d===d?' selected':'')+'>'+dl(d)+'</option>'}).join('')+'</select></div><div class="sinfo" style="padding:0 0 8px">'+L.length+' bill(s)</div><div style="display:flex;flex-direction:column;gap:10px">'+(L.map(function(b){return '<div class="vc" style="cursor:default;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="vn">'+esc(b.cust)+'</div><div class="vm">'+esc(b.no)+' • '+dl(b.date)+'</div></div><div class="vr"><b class="mono">₹'+fn(calc(b).f)+'</b><small>Final</small></div></div><div class="g2" style="grid-template-columns:1fr 1fr 1fr"><button class="btn-p" onclick="ubView(\''+b.id+'\')">View</button><button class="btn-d" onclick="ubEdit(\''+b.id+'\')">Edit</button><button class="btn-d" style="background:#dc2626" onclick="ubDelBill(\''+b.id+'\')">Delete</button></div></div>'}).join('')||'<div class="note">Is customer / date ki koi bill nahi mili.</div>')+'</div>';
+
+var L=bs.filter(function(b){
+return!H.d||b.date===H.d;
+}).sort(function(a,b){
+return a.date===b.date?(b.no>a.no?1:-1):(b.date>a.date?1:-1);
+});
+
+h='<div class="lf"><label>Date filter</label><select class="li" onchange="ubHd(this.value)"><option value="">Saari dates ('+bs.length+' bills)</option>'+ds.map(function(d){
+return '<option value="'+d+'"'+(H.d===d?' selected':'')+'>'+dl(d)+'</option>';
+}).join('')+'</select></div><div class="sinfo" style="padding:0 0 8px">'+L.length+' bill(s)</div><div style="display:flex;flex-direction:column;gap:10px">'+(L.map(function(b){
+
+return '<div class="vc" style="cursor:default;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="vn">'+esc(b.cust)+'</div><div class="vm">'+esc(b.no)+' • '+dl(b.date)+'</div></div><div class="vr"><b class="mono">₹'+fn(calc(b).f)+'</b><small>Final</small></div></div><div class="g2" style="grid-template-columns:1fr 1fr 1fr"><button class="btn-p" onclick="ubView(\''+b.id+'\')">View</button><button class="btn-d" onclick="ubEdit(\''+b.id+'\')">Edit</button><button class="btn-d" style="background:#dc2626" onclick="ubDelBill(\''+b.id+'\')">Delete</button></div></div>';
+
+}).join('')||'<div class="note">Is customer / date ki koi bill nahi mili.</div>')+'</div>';
 }
+
 var e=$('ub-hl');
 if(e)e.innerHTML=h;
 };
 
 /* ---- ACTIONS ---- */
-window.ubOpen=function(){D=null;ubV('sel')};
-window.ubHist=function(){D=null;ubV('hist')};
-window.ubHc=function(v){H.c=v;H.d='';ubHL()};
-window.ubHd=function(v){H.d=v;ubHL()};
+
+window.ubOpen=function(){
+D=null;
+ubV('sel');
+};
+
+window.ubHist=function(){
+D=null;
+ubV('hist');
+};
+
+window.ubHc=function(v){
+H.c=v;
+H.d='';
+ubHL();
+};
+
+window.ubHd=function(v){
+H.d=v;
+ubHL();
+};
 
 window.ubCont=function(){
+
 var n=$('ub-c').value.trim(),d=$('ub-d').value;
+
 if(!n)return toast('Customer ka naam likhein');
 if(!d)return toast('Bill date chunein');
-var ex=custNames().filter(function(x){return kv(x)===kv(n)})[0];
+
+var ex=custNames().filter(function(x){
+return kv(x)===kv(n);
+})[0];
+
 if(ex)n=ex;
+
 addCust(n);
 save();
-D={id:null,pct:15,prev:0,cust:n,date:d,main:[blank()],dir:[]};
+
+D={
+id:null,
+pct:15,
+prev:0,
+cust:n,
+date:d,
+main:[blank()],
+dir:[]
+};
+
 ubV('bill');
 tot();
 };
 
-window.ubP=function(k,v){D[k]=parseFloat(v)||0;tot()};
+window.ubP=function(k,v){
+D[k]=parseFloat(v)||0;
+
+if(k==='pct'){
+var e=$('ub-sec');
+if(e)e.innerHTML=secs();
+}
+
+tot();
+};
 
 window.ubSet=function(k,i,f,v){
+
 var x=D[k][i];
+
 x[f]=f==='p'?v:(parseFloat(v)||0);
+
 var e=$('ub-a-'+k+i);
-if(e)e.textContent=rd2(x.q*x.r);
+if(e)e.textContent=rd2((x.q||0)*(x.r||0));
+
 tot();
 };
 
 window.ubChg=function(k){
+
 var a=D[k],l=a[a.length-1];
-if(l.p.trim()&&l.q&&l.r){
+
+var complete=k==='main'
+?(l.p.trim()&&l.q&&l.r)
+:(l.p.trim()&&l.q&&l.m&&l.r);
+
+if(complete){
 a.push(blank());
-$('ub-sec').innerHTML=secs();
-tot();
+refreshSection();
 }
 };
 
 window.ubDel=function(k,i){
+
 D[k].splice(i,1);
+
 if(k==='main'&&!D.main.length)D.main.push(blank());
-$('ub-sec').innerHTML=secs();
-tot();
+
+refreshSection();
 };
 
 window.ubAddType=function(k){
+
 closeModal('ub-tm');
 D[k].push(blank());
-$('ub-sec').innerHTML=secs();
-tot();
-toast(k==='main'?'Main item row add hui':'Additional item row add hui');
+refreshSection();
+
+toast(k==='main'?'Flat item row add hui':'Mega discount item row add hui');
 };
 
+/* ---- CLEAN DATA ---- */
+
 function clean(){
-var cl=function(a){
-return a.filter(function(x){return x.p.trim()||x.q||x.r}).map(function(x){
-var q=+x.q||0,r=+x.r||0;
-return{p:x.p.trim(),q:q,r:r,a:rd2(q*r)};
+
+var cl=function(a,k){
+
+return a.filter(function(x){
+return x.p.trim()||x.q||x.r||x.m;
+}).map(function(x){
+
+var q=+x.q||0;
+var r=+x.r||0;
+
+var o={
+p:x.p.trim(),
+q:q,
+r:r,
+a:rd2(q*r)
+};
+
+if(k==='dir'){
+o.m=+x.m||0;
+}
+
+return o;
 });
 };
+
 var pc=parseFloat(D.pct);
+
 var b={
 cust:D.cust,
 date:D.date,
 no:D.no||'',
 pct:isNaN(pc)?15:pc,
 prev:parseFloat(D.prev)||0,
-main:cl(D.main),
-dir:cl(D.dir)
+main:cl(D.main,'main'),
+dir:cl(D.dir,'dir')
 };
+
 var c=calc(b);
+
 b.sub=c.s;
 b.disc=c.d;
 b.net=c.n;
-b.dtot=c.t;
+b.megaMrp=c.ms;
+b.megaDisc=c.md;
+b.megaNet=c.mt;
+b.megaPct=c.mp;
+b.dtot=c.mt;
 b.fin=c.f;
+
 return b;
 }
 
+/* ---- SAVE ---- */
+
 window.ubSave=function(){
+
 if(!D)return;
+
 var b=clean();
-if(!b.main.length&&!b.dir.length)return toast('Kam se kam ek product bharein');
+
+if(!b.main.length&&!b.dir.length){
+return toast('Kam se kam ek product bharein');
+}
+
 var u=U();
+
 if(D.id){
-var i=u.bills.findIndex(function(x){return x.id===D.id});
+
+var i=u.bills.findIndex(function(x){
+return x.id===D.id;
+});
+
 if(i>=0){
 b.id=D.id;
 b.no=u.bills[i].no;
 b.at=u.bills[i].at;
 u.bills[i]=b;
 }
+
 }else{
+
 b.id=uid('ub_');
 b.no='UB-'+String(++u.seq).padStart(4,'0');
 b.at=today();
 u.bills.push(b);
+
 }
+
 addCust(b.cust);
 save();
+
 H={c:b.cust,d:b.date};
 D=null;
+
 ubV('hist');
 toast('Bill save ho gaya • '+b.no);
 };
 
+/* ---- EDIT ---- */
+
 window.ubEdit=function(id){
-var b=U().bills.filter(function(x){return x.id===id})[0];
+
+var b=U().bills.filter(function(x){
+return x.id===id;
+})[0];
+
 if(!b)return;
+
 D={
 id:b.id,
 no:b.no,
@@ -1644,62 +1899,109 @@ cust:b.cust,
 date:b.date,
 pct:b.pct==null?15:b.pct,
 prev:b.prev||0,
-main:b.main.map(function(x){return{p:x.p,q:x.q,r:x.r}}),
-dir:b.dir.map(function(x){return{p:x.p,q:x.q,r:x.r}})
+main:(b.main||[]).map(function(x){
+return{p:x.p,q:x.q,r:x.r};
+}),
+dir:(b.dir||[]).map(function(x){
+return{
+p:x.p,
+q:x.q,
+r:x.r,
+m:x.m==null?x.r:x.m
 };
+})
+};
+
 if(!D.main.length)D.main.push(blank());
+
 ubV('bill');
 tot();
 };
 
 window.ubDelBill=function(id){
-var b=U().bills.filter(function(x){return x.id===id})[0];
+
+var b=U().bills.filter(function(x){
+return x.id===id;
+})[0];
+
 if(!b)return;
+
 if(!confirm(b.no+' ('+b.cust+', '+dl(b.date)+') hamesha ke liye delete karein?'))return;
-U().bills=U().bills.filter(function(x){return x.id!==id});
+
+U().bills=U().bills.filter(function(x){
+return x.id!==id;
+});
+
 save();
 ubHL();
 ubHome();
+
 toast('Bill delete ho gaya');
 };
 
 window.ubView=function(id){
-var b=U().bills.filter(function(x){return x.id===id})[0];
+
+var b=U().bills.filter(function(x){
+return x.id===id;
+})[0];
+
 if(b)prev(b);
 };
 
 window.ubPrevDraft=function(){
+
 var b=clean();
-if(!b.main.length&&!b.dir.length)return toast('Pehle product bharein');
+
+if(!b.main.length&&!b.dir.length){
+return toast('Pehle product bharein');
+}
+
 prev(b);
 };
 
 function prev(b){
+
 PB=b;
 $('ub-pb').innerHTML=billH(b);
 $('ub-pw').classList.remove('hidden');
+
 }
 
-window.ubClose=function(){$('ub-pw').classList.add('hidden')};
+window.ubClose=function(){
+$('ub-pw').classList.add('hidden');
+};
 
 window.ubPrint=function(){
+
 document.body.classList.add('ubp');
+
 window.onafterprint=function(){
 document.body.classList.remove('ubp');
 window.onafterprint=null;
 };
-setTimeout(function(){window.print()},250);
+
+setTimeout(function(){
+window.print();
+},250);
+
 };
 
-/* ---- BILL PREVIEW / PDF ---- */
-function billH(b){
-var c=calc(b),
-th='background:#1e3a8a;color:#fff;padding:7px 5px;border:1px solid #1e3a8a;font-size:13px',
-td='border:1px solid #7c8b9e;padding:6px 5px;font-size:13px;color:#000;';
+/* ---- BILL PREVIEW ---- */
 
-var tab=function(a,l){
-return '<table style="width:100%;border-collapse:collapse;margin:6px 0"><tr><th style="'+th+';text-align:left">Product</th><th style="'+th+'">Qty</th><th style="'+th+'">'+l+'</th><th style="'+th+'">Amount</th></tr>'+a.map(function(x,i){
-return '<tr style="background:'+(i%2?'#fff':'#e8f0fe')+'"><td style="'+td+'">'+esc(x.p)+'</td><td style="'+td+'text-align:center">'+x.q+'</td><td style="'+td+'text-align:center">'+x.r+'</td><td style="'+td+'text-align:right;font-weight:800">'+rd2(x.q*x.r)+'</td></tr>';
+function billH(b){
+
+var c=calc(b);
+
+var th='background:#1e3a8a;color:#fff;padding:7px 5px;border:1px solid #1e3a8a;font-size:13px';
+
+var td='border:1px solid #7c8b9e;padding:6px 5px;font-size:13px;color:#000;';
+
+var tab=function(a,l,mega){
+
+return '<table style="width:100%;border-collapse:collapse;margin:6px 0"><tr><th style="'+th+';text-align:left">Product</th><th style="'+th+'">Qty</th>'+(mega?'<th style="'+th+'">MRP</th><th style="'+th+'">Rate</th>':'<th style="'+th+'">'+l+'</th>')+'<th style="'+th+'">Amount</th></tr>'+a.map(function(x,i){
+
+return '<tr style="background:'+(i%2?'#fff':'#e8f0fe')+'"><td style="'+td+'">'+esc(x.p)+'</td><td style="'+td+'text-align:center">'+x.q+'</td>'+(mega?'<td style="'+td+'text-align:center">'+(x.m||0)+'</td>':'')+'<td style="'+td+'text-align:center">'+x.r+'</td><td style="'+td+'text-align:right;font-weight:800">'+rd2(x.q*x.r)+'</td></tr>';
+
 }).join('')+'</table>';
 };
 
@@ -1709,8 +2011,9 @@ return '<div style="display:flex;justify-content:space-between;padding:5px 2px;f
 
 return '<div style="background:#fff;color:#000;padding:12px;font-family:Arial,sans-serif">'
 
-/* COMPANY HEADER */
-+'<div style="background:#1e3a8a;color:#fff;padding:13px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-radius:2px">'
+/* HEADER */
+
++'<div style="background:#1e3a8a;color:#fff;padding:13px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px">'
 +'<div style="flex:1;min-width:0">'
 +'<div style="font-size:17px;font-weight:900">MEDREAL HEALTHCARE</div>'
 +'<div style="font-size:11px;margin-top:5px;line-height:1.5">Mughal Apartment, Amir Nisha, Aligarh</div>'
@@ -1723,43 +2026,78 @@ return '<div style="background:#fff;color:#000;padding:12px;font-family:Arial,sa
 
 +'<div style="font-size:12px;font-weight:700;margin-bottom:12px;color:#222">Bill No: '+esc(b.no||'(naya)')+' &nbsp; | &nbsp; Date: '+dl(b.date)+'</div>'
 
-/* PREVIOUS AMOUNT FIRST */
-+ln('Previous Amount','₹'+fn(c.pv),'font-weight:800;border-bottom:1px solid #aaa;margin-bottom:12px')
+/* FLAT ITEMS */
 
-/* MAIN ITEMS */
-+(b.main.length?'<div style="font-weight:900;color:#1e3a8a;font-size:16px;margin-top:8px">MAIN ITEMS</div>'
-+tab(b.main,'MRP')
++(b.main.length?
+
+'<div style="font-weight:900;color:#1e3a8a;font-size:16px;margin-top:8px">FLAT '+c.p+'% OFF ITEMS</div>'
+
++tab(b.main,'MRP',false)
+
 +ln('Subtotal','₹'+fn(c.s))
+
 +ln('Discount '+c.p+'%','−₹'+fn(c.d),'color:#059669;font-weight:800')
-+ln('Net Amount','₹'+fn(c.n),'border-top:1px solid #7c8b9e;font-weight:800'):'')
- 
-/* ADDITIONAL ITEMS - SIMPLE BLACK AND WHITE */
-+(b.dir.length?'<div style="font-weight:700;color:#000;font-size:15px;margin-top:14px">ADDITIONAL ITEMS</div>'
-+tab(b.dir,'Rate')
-+ln('Total','₹'+fn(c.t),'border-top:1px solid #7c8b9e;font-weight:800'):'')
- 
-/* FINAL AMOUNT */
-+'<div style="display:flex;justify-content:space-between;align-items:center;background:#1e3a8a;color:#fde047;border-radius:2px;padding:12px;margin-top:12px;font-weight:900"><span style="font-size:14px">FINAL PAYABLE AMOUNT</span><span style="font-size:22px">₹'+fn(c.f)+'</span></div>'
+
++ln('Flat Items Final Amount','₹'+fn(c.n),'border-top:1px solid #7c8b9e;font-weight:800')
+
+:'')
+
+/* MEGA ITEMS */
+
++(b.dir.length?
+
+'<div style="font-weight:700;color:#000;font-size:15px;margin-top:14px">MEGA DISCOUNT ITEMS</div>'
+
++tab(b.dir,'Rate',true)
+
++ln('Mega Items MRP Total','₹'+fn(c.ms))
+
++ln('Discount '+c.mp.toFixed(2)+'%','−₹'+fn(c.md),'color:#059669;font-weight:800')
+
++ln('Mega Items Final Amount','₹'+fn(c.mt),'border-top:1px solid #7c8b9e;font-weight:800')
+
+:'')
+
+/* FINAL CALCULATION */
+
++'<div style="border-top:1px solid #999;margin-top:12px;padding-top:6px">'
+
++ln('Previous Amount','₹'+fn(c.pv))
+
++ln('Flat Items Final Amount','₹'+fn(c.n))
+
++ln('Mega Items Final Amount','₹'+fn(c.mt))
+
++'</div>'
+
+/* FINAL PAYABLE */
+
++'<div style="display:flex;justify-content:space-between;align-items:center;background:#1e3a8a;color:#fde047;padding:12px;margin-top:12px;font-weight:900"><span style="font-size:14px">FINAL PAYABLE AMOUNT</span><span style="font-size:22px">₹'+fn(c.f)+'</span></div>'
+
 +'</div>';
 }
 
 /* ---- FULL LENGTH IMAGE ---- */
+
 window.ubImg=async function(){
+
 var b=PB;
 if(!b)return;
 
 var c=calc(b),W=1080,M=30,RH=54;
 var CX=[30,540,680,860,1050];
 
-/* Image height calculation */
-var H2=M+180+RH+20
-+(b.main.length?70+RH*(b.main.length+4):0)
-+(b.dir.length?80+RH*(b.dir.length+2):0)
-+130+M;
+/* Dynamic image height */
+
+var H2=M+175+RH+20
++(b.main.length?60+RH*(b.main.length+4)+20:0)
++(b.dir.length?60+RH*(b.dir.length+6)+20:0)
++RH*3+150+M;
 
 var cv=document.createElement('canvas');
 cv.width=W;
 cv.height=H2;
+
 var x=cv.getContext('2d');
 
 x.fillStyle='#fff';
@@ -1768,7 +2106,8 @@ x.textBaseline='middle';
 
 var y=M;
 
-/* COMPANY + PARTY HEADER */
+/* HEADER */
+
 x.fillStyle='#1e3a8a';
 x.fillRect(M,y,W-2*M,155);
 
@@ -1784,14 +2123,16 @@ x.fillText('Mughal Apartment, Amir Nisha, Aligarh',M+20,y+65);
 x.font='600 19px sans-serif';
 x.fillText('PHONE: 9058380118',M+20,y+95);
 
-/* Party name on right */
 x.textAlign='right';
 x.font='900 31px sans-serif';
+
 var party=b.cust;
-while(x.measureText(party).width>450&&party.length>2)party=party.slice(0,-1);
+while(x.measureText(party).width>450&&party.length>2){
+party=party.slice(0,-1);
+}
+
 x.fillText(party,W-M-20,y+42);
 
-/* Bill number and date */
 x.textAlign='left';
 x.font='700 22px sans-serif';
 x.fillText('Bill No: '+(b.no||'-')+'   |   Date: '+dl(b.date),M+20,y+130);
@@ -1799,36 +2140,48 @@ x.fillText('Bill No: '+(b.no||'-')+'   |   Date: '+dl(b.date),M+20,y+130);
 y+=175;
 
 /* TABLE ROW */
-var row=function(cells,bg,fg,bold){
+
+var row=function(cells,bg,fg,bold,mega){
+
 x.fillStyle=bg;
 x.fillRect(CX[0],y,CX[4]-CX[0],RH);
 
-for(var i=0;i<4;i++){
+var cols=mega?5:4;
+var positions=mega?[30,400,530,680,860,1050]:CX;
+
+for(var i=0;i<cols;i++){
+
 x.strokeStyle='#7c8b9e';
 x.lineWidth=1.5;
-x.strokeRect(CX[i],y,CX[i+1]-CX[i],RH);
+
+x.strokeRect(positions[i],y,positions[i+1]-positions[i],RH);
 
 x.fillStyle=fg;
-x.font=(bold?'900 ':'800 ')+'26px sans-serif';
+x.font=(bold?'900 ':'800 ')+'25px sans-serif';
+
 var t=String(cells[i]);
 
 if(i===0){
 x.textAlign='left';
-while(x.measureText(t).width>CX[1]-CX[0]-20&&t.length>1)t=t.slice(0,-1);
-x.fillText(t,CX[0]+10,y+RH/2);
-}else if(i===3){
+while(x.measureText(t).width>positions[i+1]-positions[i]-20&&t.length>1)t=t.slice(0,-1);
+x.fillText(t,positions[i]+10,y+RH/2);
+}else if(i===cols-1){
 x.textAlign='right';
-x.fillText(t,CX[4]-10,y+RH/2);
+x.fillText(t,positions[i+1]-10,y+RH/2);
 }else{
 x.textAlign='center';
-x.fillText(t,(CX[i]+CX[i+1])/2,y+RH/2);
+x.fillText(t,(positions[i]+positions[i+1])/2,y+RH/2);
 }
+
 }
+
 y+=RH;
 };
 
 /* SUMMARY LINE */
+
 var line=function(l,v,col,top){
+
 if(top){
 x.strokeStyle='#7c8b9e';
 x.lineWidth=2;
@@ -1837,60 +2190,97 @@ x.moveTo(CX[0],y);
 x.lineTo(CX[4],y);
 x.stroke();
 }
+
 x.fillStyle=col||'#000';
-x.font='800 28px sans-serif';
+x.font='800 27px sans-serif';
 x.textAlign='left';
 x.fillText(l,CX[0]+10,y+RH/2);
+
 x.textAlign='right';
 x.fillText(v,CX[4]-10,y+RH/2);
+
 y+=RH;
 };
 
 /* SECTION TITLE */
-var title=function(t){
-x.fillStyle='#1e3a8a';
-x.font='900 30px sans-serif';
+
+var title=function(t,black){
+
+x.fillStyle=black?'#000':'#1e3a8a';
+x.font='900 29px sans-serif';
 x.textAlign='left';
 x.fillText(t,CX[0],y+25);
 y+=60;
 };
 
-/* PREVIOUS AMOUNT FIRST */
+/* PREVIOUS AMOUNT */
+
 line('Previous Amount','₹'+fn(c.pv),'#000',true);
 y+=10;
 
-/* MAIN ITEMS */
+/* FLAT ITEMS */
+
 if(b.main.length){
-title('MAIN ITEMS');
-row(['Product','Qty','MRP','Amount'],'#1e3a8a','#fff',1);
+
+title('FLAT '+c.p+'% OFF ITEMS',false);
+
+row(['Product','Qty','MRP','Amount'],'#1e3a8a','#fff',true,false);
 
 b.main.forEach(function(r,i){
-row([r.p,r.q,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000');
+row([r.p,r.q,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000',false,false);
 });
 
 y+=10;
+
 line('Subtotal','₹'+fn(c.s));
 line('Discount '+c.p+'%','−₹'+fn(c.d),'#059669');
-line('Net Amount','₹'+fn(c.n),'#000',true);
+line('Flat Items Final Amount','₹'+fn(c.n),'#000',true);
+
 y+=10;
 }
 
-/* ADDITIONAL ITEMS */
+/* MEGA ITEMS */
+
 if(b.dir.length){
+
 y+=10;
-title('ADDITIONAL ITEMS');
-row(['Product','Qty','Rate','Amount'],'#1e3a8a','#fff',1);
+
+title('MEGA DISCOUNT ITEMS',true);
+
+row(['Product','Qty','MRP','Rate','Amount'],'#1e3a8a','#fff',true,true);
 
 b.dir.forEach(function(r,i){
-row([r.p,r.q,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000');
+row([r.p,r.q,r.m||0,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000',false,true);
 });
 
 y+=10;
-line('Total','₹'+fn(c.t),'#000',true);
+
+line('Mega Items MRP Total','₹'+fn(c.ms));
+line('Discount '+c.mp.toFixed(2)+'%','−₹'+fn(c.md),'#059669');
+line('Mega Items Final Amount','₹'+fn(c.mt),'#000',true);
+
 }
 
-/* FINAL PAYABLE AMOUNT */
+/* FINAL BREAKDOWN */
+
 y+=20;
+
+x.strokeStyle='#7c8b9e';
+x.beginPath();
+x.moveTo(CX[0],y);
+x.lineTo(CX[4],y);
+x.stroke();
+
+y+=10;
+
+line('Previous Amount','₹'+fn(c.pv));
+line('Flat Items Final Amount','₹'+fn(c.n));
+line('Mega Items Final Amount','₹'+fn(c.mt));
+
+y+=15;
+
+/* FINAL PAYABLE */
+
 x.fillStyle='#1e3a8a';
 x.fillRect(M,y,W-2*M,100);
 
@@ -1903,7 +2293,8 @@ x.textAlign='right';
 x.font='900 48px sans-serif';
 x.fillText('₹'+fn(c.f),W-M-20,y+50);
 
-/* DOWNLOAD IMAGE */
+/* DOWNLOAD */
+
 var blob=await new Promise(function(r){
 cv.toBlob(r,'image/jpeg',.93);
 });
@@ -1911,6 +2302,7 @@ cv.toBlob(r,'image/jpeg',.93);
 if(!blob)return toast('Image generate nahi hui');
 
 var a=document.createElement('a');
+
 a.href=URL.createObjectURL(blob);
 a.download=b.cust.replace(/[^a-z0-9]/gi,'_')+'_'+b.date+'.jpg';
 
@@ -1923,9 +2315,11 @@ URL.revokeObjectURL(a.href);
 },4000);
 
 toast('Bill image save ho gayi');
+
 };
 
-/* ---- HOME COUNT + HOOK ---- */
+/* ---- HOME COUNT ---- */
+
 function ubHome(){
 var e=$('h-ub');
 if(e)e.textContent=U().bills.length;
@@ -1934,6 +2328,7 @@ if(e)e.textContent=U().bills.length;
 window.ubHome=ubHome;
 
 var _rh=renderHome;
+
 renderHome=function(){
 _rh();
 ubHome();
@@ -1943,6 +2338,5 @@ ubHome();
 
 })();
 </script>
-
 </body>
 </html>
