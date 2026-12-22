@@ -1593,7 +1593,15 @@ return '<div class="gh"><button class="gb" onclick="ubV(D_()?\'hist\':\'sel\')">
 }
 
 window.D_=function(){return D&&D.id};
-
+window.ubBack=function(){
+    if(D && D.id){
+        H.c=D.cust;
+        H.d='';
+        ubV('hist');
+    }else{
+        ubV('sel');
+    }
+};
 /* ---- LIVE CALCULATION ---- */
 
 function tot(){
@@ -1633,7 +1641,7 @@ tot();
 /* ---- HISTORY ---- */
 
 function vHist(){
-return '<div class="gh"><button class="gb" onclick="ubV(\'sel\')">←</button><b>Bill History</b></div><div class="body"><div class="lf"><label>Customer search / select</label><input id="ub-hc" class="li" list="ub-cl" autocomplete="off" placeholder="Customer ka naam" value="'+esc(H.c)+'" oninput="ubHc(this.value)"/></div><div id="ub-hl"></div></div>'+dlist();
+return '<div class="gh"><button class="gb" onclick="ubBack()">←</button><b>Bill History</b></div><div class="body"><div class="lf"><label>Customer search / select</label><input id="ub-hc" class="li" list="ub-cl" autocomplete="off" placeholder="Customer ka naam" value="'+esc(H.c)+'" oninput="ubHc(this.value)"/></div><div id="ub-hl"></div></div>'+dlist();
 }
 
 window.ubHL=function(){
