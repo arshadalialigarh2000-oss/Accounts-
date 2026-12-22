@@ -376,7 +376,7 @@ html.dark .app{filter:invert(1) hue-rotate(180deg)}
 <div class="lf"><label>Date</label><input id="ed-date" class="li" type="date" required/></div>
 <div id="ed-o" class="lf hidden"><label>Previous Balance ₹</label><input id="ed-open" class="li mono" type="number" step="0.01"/></div>
 <div id="ed-i" class="hidden"><div class="lf"><label>Particular</label><input id="ed-part" class="li"/></div>
-<div class="g2"><div class="lf"><label>Qty</label><input id="ed-qty" class="li mono" type="number" step="1"/></div><div class="lf"><label>Rate ₹</label><input id="ed-rate" class="li mono" type="number" step="0.01"/></div></div></div>
+<div class="g2"><div class="lf"><label>Qty</label><input id="ed-qty" class="li mono" type="text" placeholder="1 ya 30 tab" autocomplete="off"/></div><div class="lf"><label>Rate ₹</label><input id="ed-rate" class="li mono" type="number" step="0.01"/></div></div></div>
 <div id="ed-r" class="hidden"><div class="g2"><div class="lf"><label>Mode</label><select id="ed-mode" class="li"><option>cash</option><option>online</option></select></div><div class="lf"><label>Received ₹</label><input id="ed-rec" class="li mono" type="number" step="0.01"/></div></div></div>
 <button class="btn-p" style="width:100%;padding:12px">Update & Recalculate</button></form></div></div>
 
@@ -487,7 +487,7 @@ function buildLedger(v){
  by.forEach((items,date)=>{last=date;let add=0,rec=0;
   const g=items.map((r,i)=>{let tot=null,rv=null;
    if(r.type==='opening')run+=Number(r.openingAmount||0);
-   else if(r.type==='item'){tot=Math.round(Number(r.qty||0)*Number(r.rate||0)*100)/100;add+=tot}
+   else if(r.type==='item'){tot=isTabQty(r.qty)?Math.round(Number(r.rate||0)*100)/100:Math.round(Number(r.qty||0)*Number(r.rate||0)*100)/100;add+=tot}
    else if(r.type==='received'){rv=Number(r.received||0);rec+=rv}
    return{...r,date,gi,isFirst:i===0,isLast:i===items.length-1,totalVal:tot,recVal:rv,finalVal:null}});
   run=Math.round((run+add-rec)*100)/100;g[g.length-1].finalVal=run;rows.push(...g);gi++});
@@ -597,7 +597,7 @@ function ledgerPage(n,full){
   <div class="fg"><label class="fl">Date</label><input id="en-date" class="di" type="date" required/></div>
   <div class="fg"><label class="fl">Entry Type</label><select id="en-type" class="di" onchange="entryType()"><option value="item">Item Bill (Sale)</option><option value="received">Received Amount</option></select></div>
   <div id="bx-item" class="sub"><div class="fg"><label class="fl">Particular</label><input id="en-item" class="di" list="items" oninput="itemInput()" placeholder="Select or type item"/></div>
-   <div class="fg"><label class="fl">Qty</label><input id="en-qty" class="di mono" type="number" min="1" step="1"/></div>
+   <div class="fg"><label class="fl">Qty</label><input id="en-qty" class="di mono" type="text" placeholder="1 ya 30 tab" autocomplete="off" oninput="qtyInput()"/></div>
    <div class="fg"><label class="fl"><span>Rate</span><button type="button" id="en-lock" onclick="toggleLock()" style="background:none;color:#fde047;font-size:10px;font-weight:800">LOCKED</button></label><input id="en-rate" class="di mono" type="number" step="0.01" readonly/></div></div>
   <div id="bx-rec" class="hidden sub" style="grid-template-columns:1fr 1fr"><div class="fg"><label class="fl">Payment Mode</label><select id="en-mode" class="di"><option value="cash">cash</option><option value="online">online</option></select></div>
    <div class="fg"><label class="fl">Received Amount ₹</label><input id="en-rec" class="di mono" type="number" min="1" step="0.01"/></div></div>
@@ -634,15 +634,23 @@ function renderLedger(){
  const b=$('p3-more');b.classList.toggle('hidden',old===0);b.textContent=`📂 Full Data dekhein (${old} purani rows aur)`;setBanH()}
 
 function entryType(){const i=$('en-type').value==='item';$('bx-item').classList.toggle('hidden',!i);$('bx-rec').classList.toggle('hidden',i)}
-function itemInput(){const val=$('en-item').value.trim().toLowerCase(),ri=$('en-rate'),lb=$('en-lock');const m=state.rates.find(r=>r.name.toLowerCase()===val);
+/* Tablet qty: "30 tab" likhne par Rate me likhi raqam hi Total hoti hai (strip se multiply nahi) */
+let tabMode=false;
+function isTabQty(q){return /^\s*\d+(\.\d+)?\s*(tab|tabs|tablet|tablets)\s*$/i.test(String(q==null?'':q))}
+function readQty(q){q=String(q).trim();if(isTabQty(q))return parseFloat(q)>0?q:null;return /^(\d+(\.\d+)?|\.\d+)$/.test(q)&&Number(q)>0?Number(q):null}
+function qtyInput(){const on=isTabQty($('en-qty').value);if(on===tabMode)return;tabMode=on;const ri=$('en-rate'),lb=$('en-lock');ri.value='';entryUnlocked=false;
+ if(on){ri.readOnly=false;ri.placeholder='Tablets ka MRP';lb.textContent='TAB MRP';lb.style.color='#34d399'}
+ else{ri.placeholder='';ri.readOnly=true;lb.textContent='LOCKED';lb.style.color='#fde047';itemInput()}}
+function itemInput(){if(tabMode){$('en-rate').value='';return}
+ const val=$('en-item').value.trim().toLowerCase(),ri=$('en-rate'),lb=$('en-lock');const m=state.rates.find(r=>r.name.toLowerCase()===val);
  if(m){ri.value=m.rate;entryUnlocked=false;ri.readOnly=true;lb.textContent='LOCKED';lb.style.color='#fde047'}
  else if(!entryUnlocked){ri.readOnly=false;lb.textContent='CUSTOM';lb.style.color='#34d399'}}
-function toggleLock(){const ri=$('en-rate'),lb=$('en-lock');entryUnlocked=!entryUnlocked;
+function toggleLock(){if(tabMode)return;const ri=$('en-rate'),lb=$('en-lock');entryUnlocked=!entryUnlocked;
  if(entryUnlocked){ri.readOnly=false;lb.textContent='UNLOCKED';lb.style.color='#34d399';ri.focus()}else{ri.readOnly=true;lb.textContent='LOCKED';lb.style.color='#fde047';itemInput()}}
 function addEntry(e){e.preventDefault();const v=state.vendors.find(x=>x.id===activeV);if(!v)return;const date=$('en-date').value;if(!date)return;
- if($('en-type').value==='item'){const p=$('en-item').value.trim(),q=parseFloat($('en-qty').value),r=parseFloat($('en-rate').value);
-  if(!p||isNaN(q)||q<=0||isNaN(r)||r<0)return toast('Sahi Item, Qty aur Rate bharein');
-  v.entries.push({id:'e_'+Date.now(),date,type:'item',particular:p,qty:q,rate:r});$('en-item').value='';$('en-qty').value='';$('en-rate').value=''}
+ if($('en-type').value==='item'){const p=$('en-item').value.trim(),q=readQty($('en-qty').value),r=parseFloat($('en-rate').value);
+  if(!p||q===null||isNaN(r)||r<0)return toast('Sahi Item, Qty aur Rate bharein');
+  v.entries.push({id:'e_'+Date.now(),date,type:'item',particular:p,qty:q,rate:r});$('en-item').value='';$('en-qty').value='';qtyInput();$('en-rate').value=''}
  else{const a=parseFloat($('en-rec').value);if(isNaN(a)||a<=0)return toast('Sahi Received Amount bharein');
   v.entries.push({id:'e_'+Date.now(),date,type:'received',particular:'Received Amt',mode:$('en-mode').value,received:a});$('en-rec').value=''}
  save();renderLedger();toast('Entry saved & Final Amount updated!')}
@@ -656,9 +664,9 @@ function openEdit(id){const v=state.vendors.find(x=>x.id===activeV),r=v&&v.entri
  else{$('ed-r').classList.remove('hidden');$('ed-mode').value=r.mode||'cash';$('ed-rec').value=r.received||0}
  openModal('m-edit')}
 function saveEdit(e){e.preventDefault();const v=state.vendors.find(x=>x.id===activeV),r=v&&v.entries.find(x=>x.id===$('ed-id').value);if(!r)return;
- r.date=$('ed-date').value;const t=$('ed-type').value;
+ const t=$('ed-type').value;if(t==='item'&&readQty($('ed-qty').value)===null)return toast('Qty aise likhein: 1 ya 30 tab');r.date=$('ed-date').value;
  if(t==='opening')r.openingAmount=parseFloat($('ed-open').value)||0;
- else if(t==='item'){r.particular=$('ed-part').value.trim();r.qty=parseFloat($('ed-qty').value)||0;r.rate=parseFloat($('ed-rate').value)||0}
+ else if(t==='item'){const q=readQty($('ed-qty').value);if(q===null)return toast('Qty aise likhein: 1 ya 30 tab');r.particular=$('ed-part').value.trim();r.qty=q;r.rate=parseFloat($('ed-rate').value)||0}
  else{r.mode=$('ed-mode').value;r.received=parseFloat($('ed-rec').value)||0}
  save();closeModal('m-edit');renderLedger();toast('Row updated!')}
 
@@ -937,8 +945,8 @@ function renderDs(){$('ds-list').innerHTML=dsCols.map((c,i)=>{const f=c.f||{};
  const head=`<div style="display:flex;gap:6px"><input class="li" style="flex:1" placeholder="Column ${i+1} ka naam" value="${esc(c.n)}" oninput="dsCols[${i}].n=this.value"/><select class="li" style="width:104px" onchange="dsT(${i},this.value)"><option value="text"${c.t==='text'?' selected':''}>Text</option><option value="num"${c.t==='num'?' selected':''}>Number</option><option value="calc"${c.t==='calc'?' selected':''}>Formula ƒ</option></select><button type="button" class="ml" style="background:none;color:#94a3b8" onclick="dsDel(${i})">✕</button></div>`;
  let fm='';
  if(c.t==='calc'){const o1=dsNumOpts(i,f.a),o2=dsNumOpts(i,f.b);
-    fm=o1?`<div class="note" style="margin-top:6px;display:grid;gap:6px"><b>Is column ki value apne aap nikalegi:</b><select class="li" onchange="dsF(${i},'a',this.value)"><option value="">Pehla column chunein…</option>${o1}</select><select class="li" onchange="dsF(${i},'op',this.value)">${FOPS.map(o=>`<option value="${o[0]}"${f.op===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select class="li" onchange="dsF(${i},'b',this.value)"><option value="">Dusra chunein…</option>${o2}<option value="k"${f.b==='k'?' selected':''}>✎ Fixed number (jaise 5)</option></select>${f.b==='k'?`<input class="li mono" type="number" step="any" placeholder="Number / percent likhein" value="${esc(f.k)}" oninput="dsF(${i},'k',this.value)"/>`:''}</div>`
-  :'<div class="note" style="margin-top:6px">Formula ke liye is column se upar pehle koi <b>Number</b> column banayein.</div>'}
+ fm=o1?`<div class="note" style="margin-top:6px;display:grid;gap:6px"><b>Is column ki value apne aap nikalegi:</b><select class="li" onchange="dsF(${i},'a',this.value)"><option value="">Pehla column chunein…</option>${o1}</select><select class="li" onchange="dsF(${i},'op',this.value)">${FOPS.map(o=>`<option value="${o[0]}"${f.op===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select class="li" onchange="dsF(${i},'b',this.value)"><option value="">Dusra chunein…</option>${o2}<option value="k"${f.b==='k'?' selected':''}>✎ Fixed number (jaise 5)</option></select>${f.b==='k'?`<input class="li mono" type="number" step="any" placeholder="Number / percent likhein" value="${esc(f.k)}" oninput="dsF(${i},'k',this.value)"/>`:''}</div>`
+       :'<div class="note" style="margin-top:6px">Formula ke liye is column se upar pehle koi <b>Number</b> column banayein.</div>'}
  return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px;margin-bottom:8px">${head}${fm}</div>`}).join('')}
 function dsAdd(){dsCols.push({n:'',t:'text'});renderDs()}
 function dsDel(i){if(dsCols.length>1){dsCols.splice(i,1);dsCols.forEach(c=>{if(c.f)['a','b'].forEach(k=>{const x=c.f[k];if(typeof x==='number')c.f[k]=x===i?'':(x>i?x-1:x)})});renderDs()}}
@@ -1427,12 +1435,19 @@ var blank=function(){return{p:'',q:0,r:0,m:0}};
 var D=null,PB=null,H={c:'',d:''};
 var U=function(){return state.ub||(state.ub={customers:[],bills:[],seq:0})};
 
+function qtyAmount(x,field){
+var q=String(x.q==null?'':x.q).trim();
+var rate=Number(field==='m'?(x.m==null?x.r:x.m):x.r)||0;
+if(/(?:tab|tabs|tablet|tablets)\s*$/i.test(q))return rd2(rate);
+return rd2((parseFloat(q)||0)*rate);
+}
+
 var sm=function(a){
-return rd2(a.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.r)||0)},0));
+return rd2(a.reduce(function(s,x){return s+qtyAmount(x,'r')},0));
 };
 
 var mm=function(a){
-return rd2(a.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.m==null?x.r:x.m)||0)},0));
+return rd2(a.reduce(function(s,x){return s+qtyAmount(x,'m')},0));
 };
 
 function calc(b){
@@ -1515,8 +1530,7 @@ return '<div class="gh"><button class="gb" onclick="show(\'pg-home\');renderHome
 return '<div class="chip" onclick="$(\'ub-c\').value=custNames_()['+i+']"><span>'+esc(n)+'</span></div>';
 }).join('')+'</div></div>'+dlist();
 }
-
-window.custNames_=custNames;
+  window.custNames_=custNames;
 
 /* ---- PRODUCT ROWS ---- */
 
@@ -1533,9 +1547,9 @@ var priceFields=isMega
 ?'<td style="padding:3px"><input class="li mono" style="padding:7px;width:68px" type="number" step="any" inputmode="decimal" placeholder="MRP" value="'+(x.m||'')+'" '+a('m')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:68px" type="number" step="any" inputmode="decimal" placeholder="Rate" value="'+(x.r||'')+'" '+a('r')+'/></td>'
 :'<td style="padding:3px"><input class="li mono" style="padding:7px;width:74px" type="number" step="any" inputmode="decimal" placeholder="MRP" value="'+(x.r||'')+'" '+a('r')+'/></td>';
 
-var amount=rd2((x.q||0)*(x.r||0));
+var amount=qtyAmount(x,'r');
 
-return '<tr><td style="padding:3px"><input class="li" style="padding:7px;min-width:110px" placeholder="Product" value="'+esc(x.p)+'" '+a('p')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:55px" type="number" step="any" inputmode="decimal" placeholder="Qty" value="'+(x.q||'')+'" '+a('q')+'/></td>'+priceFields+'<td class="mono" style="font-weight:800;text-align:right" id="ub-a-'+k+i+'">'+amount+'</td><td><button class="ra" onclick="ubDel(\''+k+'\','+i+')">✕</button></td></tr>';
+return '<tr><td style="padding:3px"><input class="li" style="padding:7px;min-width:110px" placeholder="Product" value="'+esc(x.p)+'" '+a('p')+'/></td><td style="padding:3px"><input class="li mono" style="padding:7px;width:55px" type="text" inputmode="text" placeholder="Qty (e.g. 1 or 30 tablets)" value="'+(x.q||'')+'" '+a('q')+'/></td>'+priceFields+'<td class="mono" style="font-weight:800;text-align:right" id="ub-a-'+k+i+'">'+amount+'</td><td><button class="ra" onclick="ubDel(\''+k+'\','+i+')">✕</button></td></tr>';
 
 }).join('');
 }
@@ -1749,10 +1763,10 @@ window.ubSet=function(k,i,f,v){
 
 var x=D[k][i];
 
-x[f]=f==='p'?v:(parseFloat(v)||0);
+x[f]=(f==='p'||f==='q')?v:(parseFloat(v)||0);
 
 var e=$('ub-a-'+k+i);
-if(e)e.textContent=rd2((x.q||0)*(x.r||0));
+if(e)e.textContent=qtyAmount(x,'r');
 
 tot();
 };
@@ -1799,14 +1813,14 @@ return a.filter(function(x){
 return x.p.trim()||x.q||x.r||x.m;
 }).map(function(x){
 
-var q=+x.q||0;
+var q=String(x.q==null?'':x.q).trim();
 var r=+x.r||0;
 
 var o={
 p:x.p.trim(),
 q:q,
 r:r,
-a:rd2(q*r)
+a:qtyAmount({q:q,r:r},'r')
 };
 
 if(k==='dir'){
@@ -2008,7 +2022,7 @@ var tab=function(a,l,mega){
 
 return '<table style="width:100%;border-collapse:collapse;margin:6px 0"><tr><th style="'+th+';text-align:left">Product</th><th style="'+th+'">Qty</th>'+(mega?'<th style="'+th+'">MRP</th><th style="'+th+'">Rate</th>':'<th style="'+th+'">'+l+'</th>')+'<th style="'+th+'">Amount</th></tr>'+a.map(function(x,i){
 
-return '<tr style="background:'+(i%2?'#fff':'#e8f0fe')+'"><td style="'+td+'">'+esc(x.p)+'</td><td style="'+td+'text-align:center">'+x.q+'</td>'+(mega?'<td style="'+td+'text-align:center">'+(x.m||0)+'</td>':'')+'<td style="'+td+'text-align:center">'+x.r+'</td><td style="'+td+'text-align:right;font-weight:800">'+rd2(x.q*x.r)+'</td></tr>';
+return '<tr style="background:'+(i%2?'#fff':'#e8f0fe')+'"><td style="'+td+'">'+esc(x.p)+'</td><td style="'+td+'text-align:center">'+x.q+'</td>'+(mega?'<td style="'+td+'text-align:center">'+(x.m||0)+'</td>':'')+'<td style="'+td+'text-align:center">'+x.r+'</td><td style="'+td+'text-align:right;font-weight:800">'+qtyAmount(x,'r')+'</td></tr>';
 
 }).join('')+'</table>';
 };
@@ -2235,7 +2249,7 @@ title('FLAT '+c.p+'% OFF ITEMS',false);
 row(['Product','Qty','MRP','Amount'],'#1e3a8a','#fff',true,false);
 
 b.main.forEach(function(r,i){
-row([r.p,r.q,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000',false,false);
+row([r.p,r.q,r.r,qtyAmount(r,'r')],i%2?'#fff':'#e8f0fe','#000',false,false);
 });
 
 y+=10;
@@ -2258,7 +2272,7 @@ title('MEGA DISCOUNT ITEMS',true);
 row(['Product','Qty','MRP','Rate','Amount'],'#1e3a8a','#fff',true,true);
 
 b.dir.forEach(function(r,i){
-row([r.p,r.q,r.m||0,r.r,rd2(r.q*r.r)],i%2?'#fff':'#e8f0fe','#000',false,true);
+row([r.p,r.q,r.m||0,r.r,qtyAmount(r,'r')],i%2?'#fff':'#e8f0fe','#000',false,true);
 });
 
 y+=10;
@@ -2347,4 +2361,4 @@ ubHome();
 })();
 </script>
 </body>
-</html>
+</html>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
